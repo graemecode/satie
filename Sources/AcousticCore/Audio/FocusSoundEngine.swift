@@ -10,10 +10,15 @@ public enum FocusSoundscape: String, CaseIterable, Identifiable, Sendable {
     case dive
     case drift
     case groove
+    case velvet
     // Satie Lab only, until approved. Furniture Music composes new music in Satie's language;
     // the repertoire worlds below play the composers' own pieces and serve as Lab benchmarks.
     case lateLight
+    case creek
+    case mossGarden
     case soirDete
+    case nightDrive
+    case blackCircuit
     case loops
     case furniture
     case gymnopedies
@@ -25,8 +30,40 @@ public enum FocusSoundscape: String, CaseIterable, Identifiable, Sendable {
 
     public var id: String { rawValue }
 
-    /// Worlds shown in the apps. Lab-only worlds are left out until they are approved.
-    public static let shipping: [FocusSoundscape] = [.focus, .pulse, .rain, .still, .dive, .drift, .groove]
+    /// Worlds shown in the apps (6 iconic single-row channels — clean Swiss geometry everywhere).
+    public static let shipping: [FocusSoundscape] = [.focus, .pulse, .groove, .rain, .dive, .drift]
+
+    /// Ordered multi-movement suite played when this channel is active.
+    public var suiteMovements: [FocusSoundscape] {
+        switch self {
+        case .focus:  return [.focus, .creek, .lateLight, .mossGarden, .soirDete, .loops]
+        case .pulse:  return [.pulse, .nightDrive, .blackCircuit]
+        case .groove: return [.groove, .velvet]
+        case .rain:   return [.rain, .still]
+        case .drift:  return [.drift, .debussy, .faure, .gnossiennes, .scriabin]
+        default:      return [self]
+        }
+    }
+
+    public var isSuite: Bool { suiteMovements.count > 1 }
+
+    /// Musical albums automatically glide between movements (~2.5–3 min each); RAIN holds your chosen atmosphere
+    /// (Rain & Glass or Still) steadily until you switch it manually.
+    public var autoAdvancesSuite: Bool {
+        switch self {
+        case .focus, .pulse, .groove, .drift: return true
+        default: return false
+        }
+    }
+
+    /// Maps any movement or retired top-level channel cleanly back to its parent shipping channel.
+    public var canonicalChannel: FocusSoundscape {
+        if Self.shipping.contains(self) { return self }
+        for channel in Self.shipping where channel.suiteMovements.contains(self) {
+            return channel
+        }
+        return .focus
+    }
 
     public var isLabOnly: Bool { !Self.shipping.contains(self) }
 
@@ -42,8 +79,13 @@ public enum FocusSoundscape: String, CaseIterable, Identifiable, Sendable {
         case .dive:  return SatieL10n.string("soundscape.dive.title", fallback: "Deep Dive")
         case .drift: return SatieL10n.string("soundscape.drift.title", fallback: "Gymnopédie")
         case .groove: return SatieL10n.string("soundscape.groove.title", fallback: "Low Sun")
+        case .velvet: return "After Hours"
         case .lateLight: return "Late Light"
+        case .creek: return "Creek"
+        case .mossGarden: return "Moss Garden"
         case .soirDete: return "Soir d'Été"
+        case .nightDrive: return "Night Drive"
+        case .blackCircuit: return "Black Circuit"
         case .loops: return "Loops"
         case .furniture: return "Furniture Music (generated)"
         case .gymnopedies: return "Gymnopédies"
@@ -64,8 +106,13 @@ public enum FocusSoundscape: String, CaseIterable, Identifiable, Sendable {
         case .dive:  return SatieL10n.string("soundscape.dive.short", fallback: "DIVE")
         case .drift: return SatieL10n.string("soundscape.drift.short", fallback: "NIGHT")
         case .groove: return SatieL10n.string("soundscape.groove.short", fallback: "GROOVE")
+        case .velvet: return "VELVET"
         case .lateLight: return "LATE"
+        case .creek: return "CREEK"
+        case .mossGarden: return "MOSS"
         case .soirDete: return "SOIR"
+        case .nightDrive: return "DRIVE"
+        case .blackCircuit: return "CIRCUIT"
         case .loops: return "LOOPS"
         case .furniture: return "SATIE"
         case .gymnopedies: return "GYMNO"
@@ -86,8 +133,13 @@ public enum FocusSoundscape: String, CaseIterable, Identifiable, Sendable {
         case .dive:  return SatieL10n.string("soundscape.dive.subtitle", fallback: "Meditation · Breath & Bowls")
         case .drift: return SatieL10n.string("soundscape.drift.subtitle", fallback: "Late Night · Piano & Cello")
         case .groove: return SatieL10n.string("soundscape.groove.subtitle", fallback: "Steady Flow · Keys, Bass & Brushes")
+        case .velvet: return "Slow Burn · Rhodes, Bass & Muted Horn"
         case .lateLight: return "Late Afternoon · Felt Piano & Vibe"
-        case .soirDete: return "Impressionist · Harp, Felt Piano & Cello"
+        case .creek: return "Sunlit Kankyō · Marimba, Vibe & Flute"
+        case .mossGarden: return "Green Stillness · Glass Bells & Piano"
+        case .soirDete: return "Impressionist · Piano, Harp & Winds"
+        case .nightDrive: return "Melodic House · Piano, Sub & Pulse"
+        case .blackCircuit: return "Dark 2-Step · Analog Bass & Keys"
         case .loops: return "Six piano phrases on unequal loops · never the same"
         case .furniture: return "New music in Satie's language · never the same"
         case .gymnopedies: return "Satie, 1888 · Nos. 1–3, endless"
@@ -469,6 +521,7 @@ struct PrecomposedBarSlot: Sendable {
     var macroSpaceBloom: Double = 0.55
     var macroResonance: Double = 0.45
     var repertoirePiece: Int = -1
+    var movementModeIdx: Int = 0
 
     var bellCount: Int = 0
     var bells: [ScoredBellEvent]
@@ -482,7 +535,7 @@ struct PrecomposedBarSlot: Sendable {
         self.sustained = [ScoredSustainEvent](repeating: emptySus, count: Self.maxSustained)
     }
 
-    mutating func populate(from composed: ComposedBar) {
+    mutating func populate(from composed: ComposedBar, movementModeIdx: Int = 0) {
         barIndex = composed.barIndex
         barInForm = composed.barInForm
         pass = composed.pass
@@ -495,6 +548,7 @@ struct PrecomposedBarSlot: Sendable {
         macroSpaceBloom = composed.macroSpaceBloom
         macroResonance = composed.macroResonance
         repertoirePiece = composed.corpusIndex >= 1000 ? composed.corpusIndex / 1000 - 1 : -1
+        self.movementModeIdx = movementModeIdx
 
         let sortedBells = composed.bells.sorted { $0.at < $1.at }
         bellCount = min(Self.maxBells, sortedBells.count)
@@ -534,11 +588,11 @@ final class LockFreeBarQueue: @unchecked Sendable {
 
     /// Producer-only: writes next composed bar into ring if space remains.
     @discardableResult
-    func enqueue(_ bar: ComposedBar) -> Bool {
+    func enqueue(_ bar: ComposedBar, movementModeIdx: Int = 0) -> Bool {
         let w = writeIdx.load(ordering: .relaxed)
         let r = readIdx.load(ordering: .acquiring)
         guard (w - r) < Self.capacity - 1 else { return false }
-        slots[w & Self.mask].populate(from: bar)
+        slots[w & Self.mask].populate(from: bar, movementModeIdx: movementModeIdx)
         writeIdx.store(w + 1, ordering: .releasing)
         return true
     }
@@ -561,6 +615,7 @@ final class LockFreeBarQueue: @unchecked Sendable {
         dest.macroSpaceBloom = src.macroSpaceBloom
         dest.macroResonance = src.macroResonance
         dest.repertoirePiece = src.repertoirePiece
+        dest.movementModeIdx = src.movementModeIdx
         dest.bellCount = src.bellCount
         for i in 0..<src.bellCount { dest.bells[i] = src.bells[i] }
         dest.sustainCount = src.sustainCount
@@ -601,8 +656,40 @@ public final class FocusSoundEngine: @unchecked Sendable {
     private var producerSeed: UInt32 = 42
     private var producerNextBarIndex: Int = 0
     private var producerMode: FocusSoundscape = .focus
+    private var producerMovementIdx: Int = 0
+    private var producerBarsInMovement: Int = 0
+    private var producerPendingBridge: (FocusSoundscape, FocusSoundscape)? = nil
+    /// Pitch classes of the last bar handed to the queue, so a bridge can pick a note both movements share
+    private var producerLastPitchClasses: Set<Int> = []
+    /// Where each movement left off (next bar and score state), so returning to it continues rather than replaying
+    /// its opening. Lives on the producer queue only.
+    private var producerMovementResume: [FocusSoundscape: (bar: Int, oracle: ScoreOracleNavigator)] = [:]
+
+    /// Remembers where `leaving` stopped and positions the producer at `entering`'s saved place (or its start).
+    private func switchMovementLocked(from leaving: FocusSoundscape, to entering: FocusSoundscape) {
+        StudioSampleBank.shared.prepare(for: entering)
+        producerMovementResume[leaving] = (producerNextBarIndex, producerOracle)
+        if let saved = producerMovementResume[entering] {
+            // Resume on a 32-bar boundary so the movement re-enters at the top of its form
+            producerNextBarIndex = (saved.bar / SatieScore.barsPerForm) * SatieScore.barsPerForm
+            producerOracle = saved.oracle
+            if producerNextBarIndex == 0 { producerOracle.reset(mode: entering) }
+        } else {
+            producerNextBarIndex = 0
+            producerOracle.reset(mode: entering)
+        }
+    }
     private var producerCircadian: CircadianPhase = .afternoon
     private var producerIntensity: SoundIntensity = .flow
+
+    /// Suite movement length: about 5½ minutes, snapped to whole 32-bar forms so every movement finishes its
+    /// settling cadence before the bridge. Long enough for a movement to reach its varied later passes.
+    private static func suiteBarsPerMovement(for movement: FocusSoundscape) -> Int {
+        let passSec = Double(SatieScore.barsPerForm) * SatieScore.secondsPerBar(for: movement)
+        let targetSec = 330.0
+        let passes = max(1, Int(round(targetSec / max(30.0, passSec))))
+        return passes * SatieScore.barsPerForm
+    }
 
     public var isPlaying: Bool {
         renderState.isActiveAtom.load(ordering: .acquiring) != 0
@@ -612,6 +699,11 @@ public final class FocusSoundEngine: @unchecked Sendable {
         StudioSampleBank.shared.loadedZoneCount
     }
 
+    /// Decodes every instrument up front (tests, benchmarks, Satie Lab); playback decodes only what each world uses.
+    public static func prepareAllAcousticSamples() {
+        StudioSampleBank.shared.prepareAll()
+    }
+
     public var isDucked: Bool {
         renderState.isDuckedAtom.load(ordering: .acquiring) != 0
     }
@@ -619,6 +711,15 @@ public final class FocusSoundEngine: @unchecked Sendable {
     public var currentMode: FocusSoundscape {
         let raw = renderState.modeAtom.load(ordering: .acquiring)
         return FocusSoundscape.allCases[max(0, min(FocusSoundscape.allCases.count - 1, raw))]
+    }
+
+    /// The live movement currently sounding (e.g. Soft Light -> Late Light -> Soir d'Été -> Loops inside FOCUS).
+    public var currentMovement: FocusSoundscape {
+        let raw = renderState.movementModeAtom.load(ordering: .acquiring)
+        if raw >= 0 && raw < FocusSoundscape.allCases.count {
+            return FocusSoundscape.allCases[raw]
+        }
+        return currentMode
     }
 
     public var volume: Float {
@@ -735,7 +836,8 @@ public final class FocusSoundEngine: @unchecked Sendable {
     /// Re-anchors the audio graph cleanly after macOS system wake so Core Audio never glitches or piles up bars.
     public func handleSystemWake() {
         guard isPlaying else { return }
-        refillScoreQueueFromStart(mode: currentMode, circadian: .current())
+        // Keep the current movement and carry on from the next bar
+        refillScoreQueueFromStart(mode: currentMode, circadian: .current(), startBar: nil)
         renderState.wakeResetAtom.store(1, ordering: .releasing)
         lifecycleLock.lock()
         let needsRestart = isEngineRunning && !engine.isRunning
@@ -765,7 +867,8 @@ public final class FocusSoundEngine: @unchecked Sendable {
         let prev = renderState.circadianAtom.load(ordering: .acquiring)
         renderState.circadianAtom.store(phase.rawValue, ordering: .releasing)
         if prev != phase.rawValue {
-            refillScoreQueueFromStart(mode: currentMode, circadian: phase)
+            // A new time of day re-voices what's playing; it never restarts the suite or the movement
+            refillScoreQueueFromStart(mode: currentMode, circadian: phase, startBar: nil)
             renderState.scoreResetAtom.store(1, ordering: .releasing)
         }
     }
@@ -800,14 +903,80 @@ public final class FocusSoundEngine: @unchecked Sendable {
         renderState.biofeedbackBreathBitsAtom.store(val.bitPattern, ordering: .releasing)
     }
 
-    /// Smoothly shifts to a fresh deterministic harmonic phrase & seed without interrupting playback.
+    /// Smoothly shifts to the next movement (for Suites like FOCUS/NIGHT) or a fresh deterministic phrase.
     public func reseedPhrase() {
+        if currentMode.isSuite {
+            advanceMovement()
+            return
+        }
         let newSeed = UInt32.random(in: 100...999_999)
         let phase = CircadianPhase(rawValue: renderState.circadianAtom.load(ordering: .acquiring)) ?? .afternoon
         let intensity = SoundIntensity.allCases[max(0, min(SoundIntensity.allCases.count - 1, renderState.intensityAtom.load(ordering: .acquiring)))]
         // Jump into Pass 2+ on a fresh section boundary so the room refreshes organically immediately
         let freshStartBar = 32 + Int.random(in: 0..<4) * 8
         refillScoreQueueFromStart(mode: currentMode, circadian: phase, intensity: intensity, seed: newSeed, startBar: freshStartBar)
+        renderState.softReseedAtom.store(1, ordering: .releasing)
+    }
+
+    /// Smoothly transitions a multi-movement suite (e.g. FOCUS: Soft Light -> Late Light -> Soir d'Été -> Loops)
+    /// across a 1-bar common-tone "Ma" concert-hall breath into its next movement.
+    public func advanceMovement() {
+        let mode = currentMode
+        let movements = mode.suiteMovements
+        guard movements.count > 1 else {
+            reseedPhrase()
+            return
+        }
+        let nextIdx = producerQueue.sync { (producerMovementIdx + 1) % movements.count }
+        selectMovement(movements[nextIdx])
+    }
+
+    /// The previous movement of a suite (media Previous), wrapping around.
+    public func retreatMovement() {
+        let movements = currentMode.suiteMovements
+        guard movements.count > 1 else { return }
+        let prevIdx = producerQueue.sync { (producerMovementIdx + movements.count - 1) % movements.count }
+        selectMovement(movements[prevIdx])
+    }
+
+    /// Smoothly transitions a multi-movement channel directly to `target` across a 1-bar common-tone "Ma" breath.
+    public func selectMovement(_ target: FocusSoundscape) {
+        let mode = currentMode
+        let movements = mode.suiteMovements
+        guard let targetIdx = movements.firstIndex(of: target) else { return }
+        let phase = CircadianPhase(rawValue: renderState.circadianAtom.load(ordering: .acquiring)) ?? .afternoon
+        producerQueue.sync {
+            let outgoing = movements[producerMovementIdx % movements.count]
+            producerMovementIdx = targetIdx
+            let incoming = movements[targetIdx]
+            producerBarsInMovement = 0
+            producerPendingBridge = nil
+            if outgoing != incoming { switchMovementLocked(from: outgoing, to: incoming) }
+            producerRNG = SeededRNG(seed: producerSeed &+ UInt32(targetIdx * 97))
+            renderState.barQueue.clearProducerSide()
+
+            let inIdx = FocusSoundscape.allCases.firstIndex(of: incoming) ?? 0
+            renderState.movementModeAtom.store(inIdx, ordering: .releasing)
+            if outgoing != incoming {
+                let bridge = makeBridgeLocked(from: outgoing, to: incoming, circadian: phase)
+                _ = renderState.barQueue.enqueue(bridge, movementModeIdx: inIdx)
+            }
+            for _ in 0..<9 {
+                let composed = SatieScore.composeBar(
+                    mode: incoming,
+                    barIndex: producerNextBarIndex,
+                    circadian: phase,
+                    intensity: producerIntensity,
+                    rng: &producerRNG,
+                    navigator: &producerOracle
+                )
+                if renderState.barQueue.enqueue(composed, movementModeIdx: inIdx) {
+                    producerNextBarIndex += 1
+                    producerBarsInMovement += 1
+                    producerLastPitchClasses = composed.allowedPitchClasses
+                }
+            }
+        }
         renderState.softReseedAtom.store(1, ordering: .releasing)
     }
 
@@ -822,6 +991,62 @@ public final class FocusSoundEngine: @unchecked Sendable {
         renderState.chimeTriggerAtom.store(1, ordering: .releasing)
     }
 
+    private func producerEnqueueNextLocked() -> Bool {
+        let movements = producerMode.suiteMovements
+        let activeMovement = movements[producerMovementIdx % movements.count]
+        let activeIdx = FocusSoundscape.allCases.firstIndex(of: activeMovement) ?? 0
+
+        if let (outM, inM) = producerPendingBridge {
+            let bridge = makeBridgeLocked(from: outM, to: inM, circadian: producerCircadian)
+            let inIdx = FocusSoundscape.allCases.firstIndex(of: inM) ?? 0
+            if renderState.barQueue.enqueue(bridge, movementModeIdx: inIdx) {
+                producerPendingBridge = nil
+                return true
+            }
+            return false
+        }
+
+        // Automatically transition musical suites cleanly after completing bar 31 of the ~2.5-minute movement
+        let targetBars = Self.suiteBarsPerMovement(for: activeMovement)
+        if producerMode.autoAdvancesSuite && movements.count > 1 && producerBarsInMovement >= targetBars && (producerNextBarIndex % SatieScore.barsPerForm == 0) {
+            let outgoing = activeMovement
+            producerMovementIdx = (producerMovementIdx + 1) % movements.count
+            let incoming = movements[producerMovementIdx]
+            producerBarsInMovement = 0
+            switchMovementLocked(from: outgoing, to: incoming)
+            producerPendingBridge = (outgoing, incoming)
+            return producerEnqueueNextLocked()
+        }
+
+        let composed = SatieScore.composeBar(
+            mode: activeMovement,
+            barIndex: producerNextBarIndex,
+            circadian: producerCircadian,
+            intensity: producerIntensity,
+            rng: &producerRNG,
+            navigator: &producerOracle
+        )
+        if renderState.barQueue.enqueue(composed, movementModeIdx: activeIdx) {
+            producerNextBarIndex += 1
+            producerBarsInMovement += 1
+            producerLastPitchClasses = composed.allowedPitchClasses
+            return true
+        }
+        return false
+    }
+
+    /// Previews the incoming movement's first bar (without disturbing the real score state) so the bridge
+    /// note sits in both keys.
+    private func makeBridgeLocked(from outgoing: FocusSoundscape, to incoming: FocusSoundscape, circadian: CircadianPhase) -> ComposedBar {
+        var previewRNG = SeededRNG(seed: producerSeed)
+        var previewNav = ScoreOracleNavigator()
+        previewNav.reset(mode: incoming)
+        let first = SatieScore.composeBar(mode: incoming, barIndex: 0, circadian: circadian, intensity: producerIntensity,
+                                          rng: &previewRNG, navigator: &previewNav)
+        return SatieScore.composeSuiteBridgeBar(from: outgoing, to: incoming, circadian: circadian,
+                                                outgoingPitchClasses: producerLastPitchClasses, incomingFirstBar: first)
+    }
+
     private func refillScoreQueueFromStart(
         mode: FocusSoundscape,
         circadian: CircadianPhase,
@@ -830,28 +1055,43 @@ public final class FocusSoundEngine: @unchecked Sendable {
         startBar: Int? = 0
     ) {
         producerQueue.sync {
+            // Only choosing a different channel starts its suite over. A new time of day, waking, an audio restart
+            // or jumping within a movement all keep the movement that's playing.
+            let modeChanged = (producerMode != mode)
             producerMode = mode
             producerCircadian = circadian
             if let intensity { producerIntensity = intensity }
             producerSeed = seed
+            var startBar = startBar
+            if modeChanged {
+                // Circadian-aware opening movements:
+                // - FOCUS: Soft Light by day, Soir d'Été at night
+                // - GROOVE: Low Sun by day, After Hours at night
+                if mode == .focus && circadian == .night, let i = mode.suiteMovements.firstIndex(of: .soirDete) {
+                    producerMovementIdx = i
+                } else if mode == .groove && circadian == .night, let i = mode.suiteMovements.firstIndex(of: .velvet) {
+                    producerMovementIdx = i
+                } else {
+                    producerMovementIdx = 0
+                }
+                producerBarsInMovement = 0
+                producerPendingBridge = nil
+                producerMovementResume.removeAll()
+                startBar = 0
+            }
+            let movements = mode.suiteMovements
+            let activeMovement = movements[producerMovementIdx % movements.count]
+            StudioSampleBank.shared.prepare(for: activeMovement)
+            let activeIdx = FocusSoundscape.allCases.firstIndex(of: activeMovement) ?? 0
+            renderState.movementModeAtom.store(activeIdx, ordering: .releasing)
             if let startBar {
                 producerNextBarIndex = startBar
-                producerOracle.reset(mode: mode)
+                producerOracle.reset(mode: activeMovement)
             }
             producerRNG = SeededRNG(seed: seed)
             renderState.barQueue.clearProducerSide()
             for _ in 0..<10 {
-                let composed = SatieScore.composeBar(
-                    mode: producerMode,
-                    barIndex: producerNextBarIndex,
-                    circadian: producerCircadian,
-                    intensity: producerIntensity,
-                    rng: &producerRNG,
-                    navigator: &producerOracle
-                )
-                if renderState.barQueue.enqueue(composed) {
-                    producerNextBarIndex += 1
-                }
+                _ = producerEnqueueNextLocked()
             }
         }
     }
@@ -863,19 +1103,7 @@ public final class FocusSoundEngine: @unchecked Sendable {
         timer.setEventHandler { [weak self] in
             guard let self else { return }
             while self.renderState.barQueue.availableCount < 10 {
-                let composed = SatieScore.composeBar(
-                    mode: self.producerMode,
-                    barIndex: self.producerNextBarIndex,
-                    circadian: self.producerCircadian,
-                    intensity: self.producerIntensity,
-                    rng: &self.producerRNG,
-                    navigator: &self.producerOracle
-                )
-                if self.renderState.barQueue.enqueue(composed) {
-                    self.producerNextBarIndex += 1
-                } else {
-                    break
-                }
+                if !self.producerEnqueueNextLocked() { break }
             }
         }
         timer.resume()
@@ -900,11 +1128,13 @@ public final class FocusSoundEngine: @unchecked Sendable {
         lifecycleLock.lock()
         defer { lifecycleLock.unlock() }
 
+        // Same channel: carry on with its movement (after a pause, an audio route change or wake).
+        // A different channel starts its suite from the top (handled inside the refill).
         if !isEngineRunning || !engine.isRunning {
-            refillScoreQueueFromStart(mode: targetMode, circadian: targetPhase)
+            refillScoreQueueFromStart(mode: targetMode, circadian: targetPhase, startBar: nil)
             renderState.scoreResetAtom.store(1, ordering: .releasing)
         } else if targetMode != producerMode || targetPhase != producerCircadian {
-            refillScoreQueueFromStart(mode: targetMode, circadian: targetPhase)
+            refillScoreQueueFromStart(mode: targetMode, circadian: targetPhase, startBar: nil)
             renderState.scoreResetAtom.store(1, ordering: .releasing)
         }
 
@@ -996,6 +1226,7 @@ public final class FocusSoundEngine: @unchecked Sendable {
         seed: UInt32 = 42,
         sessionProgress: Float = -1.0
     ) -> (left: [Float], right: [Float]) {
+        for movement in mode.suiteMovements { StudioSampleBank.shared.prepare(for: movement) }
         let state = FocusRenderState(seed: seed)
         state.modeAtom.store(FocusSoundscape.allCases.firstIndex(of: mode) ?? 0, ordering: .releasing)
         state.circadianAtom.store(circadian.rawValue, ordering: .releasing)
@@ -1104,6 +1335,7 @@ private final class FocusRenderState: @unchecked Sendable {
     let softReseedAtom = Atomic<Int>(0)
     let telemetryPackedAtom = Atomic<UInt64>(0)
     let repertoirePieceAtom = Atomic<Int>(-1)
+    let movementModeAtom = Atomic<Int>(-1)
 
     let barQueue = LockFreeBarQueue()
     let visualRing = VisualNoteRing()
@@ -1119,6 +1351,23 @@ private final class FocusRenderState: @unchecked Sendable {
     // Pre-allocated instrument voice pools (zero heap allocations during rendering)
     private var samplerVoices: [AcousticSamplerVoice]
     private var nextSamplerSlot = 0
+
+    /// A voice for the next sampled note: a free one if any (searching from where the last search ended), else the
+    /// voice furthest into its fade-out. Never steals a note that is still being held while a quieter one exists.
+    @inline(__always)
+    private func claimSamplerSlot() -> Int {
+        let count = samplerVoices.count
+        var best = nextSamplerSlot % count
+        var bestScore = -1.0
+        for k in 0..<count {
+            let i = (nextSamplerSlot + k) % count
+            let score = samplerVoices[i].stealScore
+            if score == .infinity { best = i; break }
+            if score > bestScore { bestScore = score; best = i }
+        }
+        nextSamplerSlot = (best + 1) % count
+        return best
+    }
 
     private var bells = [VactrolBellVoice](repeating: VactrolBellVoice(), count: 16)
     private var nextBellSlot = 0
@@ -1166,7 +1415,7 @@ private final class FocusRenderState: @unchecked Sendable {
     private var drumKit = GrooveDrumKit()
     private var bassGuitar = FlatwoundBass()
     private var electricPiano = SuitcaseElectricPiano()
-    private var drumTopLpL = CytomicSVF(cutoffHz: 8000, q: 0.6)
+    private var drumTopLpL = CytomicSVF(cutoffHz: 6200, q: 0.6)
     private var grooveMudL = GrooveBiquad()
     private var grooveMudR = GrooveBiquad()
     private var groovePresenceL = GrooveBiquad()
@@ -1175,7 +1424,12 @@ private final class FocusRenderState: @unchecked Sendable {
     private var satiePresenceL = GrooveBiquad()
     private var satiePresenceR = GrooveBiquad()
     private var satiePresenceRate: Double = 0
-    private var drumTopLpR = CytomicSVF(cutoffHz: 8000, q: 0.6)
+    private var chamberMudL = GrooveBiquad()
+    private var chamberMudR = GrooveBiquad()
+    private var chamberPresenceL = GrooveBiquad()
+    private var chamberPresenceR = GrooveBiquad()
+    private var chamberEqRate: Double = 0
+    private var drumTopLpR = CytomicSVF(cutoffHz: 6200, q: 0.6)
     private var deepMeditation: DeepMeditationEngine
     private var masterBus = AudiophileMasterBus()
 
@@ -1206,7 +1460,7 @@ private final class FocusRenderState: @unchecked Sendable {
         self.offlineScoreRNG = SeededRNG(seed: seed)
         self.deepMeditation = DeepMeditationEngine(bank: StudioSampleBank.shared, seed: baseSeed ^ 0xD1AE_5A71)
         self.courtyardRain = StochasticRainField(bank: StudioSampleBank.shared, seed: baseSeed ^ 0xC007_7A7D)
-        self.samplerVoices = (0..<24).map { _ in AcousticSamplerVoice() }
+        self.samplerVoices = (0..<48).map { _ in AcousticSamplerVoice() }
         self.feltPianos = (0..<8).map { _ in FeltPianoVoice() }
     }
 
@@ -1238,6 +1492,8 @@ private final class FocusRenderState: @unchecked Sendable {
         drumTopLpL.reset(); drumTopLpR.reset()
         groovePresenceL.reset(); groovePresenceR.reset()
         grooveMudL.reset(); grooveMudR.reset()
+        chamberMudL.reset(); chamberMudR.reset()
+        chamberPresenceL.reset(); chamberPresenceR.reset()
         deepMeditation.reset()
         masterBus.clear()
         strHpL.reset(); strHpR.reset()
@@ -1287,6 +1543,7 @@ private final class FocusRenderState: @unchecked Sendable {
             barBellCursor = 0
             barSustainCursor = 0
             repertoirePieceAtom.store(currentBar.repertoirePiece, ordering: .relaxed)
+            movementModeAtom.store(currentBar.movementModeIdx, ordering: .releasing)
             if currentBar.chordIndex != lastVisualChordIdx {
                 lastVisualChordIdx = currentBar.chordIndex
                 visualRing.recordChordChange(clockSec: clockSec)
@@ -1302,7 +1559,9 @@ private final class FocusRenderState: @unchecked Sendable {
                 navigator: &offlineOracle
             )
             offlineNextBarIndex += 1
-            currentBar.populate(from: composed)
+            let mIdx = FocusSoundscape.allCases.firstIndex(of: mode) ?? 0
+            currentBar.populate(from: composed, movementModeIdx: mIdx)
+            movementModeAtom.store(mIdx, ordering: .releasing)
             hasCurrentBar = true
             barBellCursor = 0
             barSustainCursor = 0
@@ -1406,20 +1665,24 @@ private final class FocusRenderState: @unchecked Sendable {
             pullNextBar(mode: mode, circadian: circadian, allowSyncFallback: allowSyncFallback)
         }
 
+        // Resolve live movement mode inside multi-movement suites (e.g. FOCUS -> Soft Light / Late Light / Soir d'Été / Loops)
+        let activeMode: FocusSoundscape = (hasCurrentBar && currentBar.movementModeIdx >= 0 && currentBar.movementModeIdx < FocusSoundscape.allCases.count)
+            ? FocusSoundscape.allCases[currentBar.movementModeIdx]
+            : mode
         let targetActiveGain: Float = wantActive ? 1.0 : 0.0
         let targetDuckGain: Float = wantDucked ? 0.0 : 1.0
         let dt = 1.0 / sampleRate
-        let spb = SatieScore.secondsPerBeat(for: mode)
+        let spb = SatieScore.secondsPerBeat(for: activeMode)
 
         // Eno prime-cycle macro modulation parameters (smoothed per block)
         let filterHorizon = hasCurrentBar ? currentBar.macroFilterHorizon : 0.75
         let spaceBloom    = hasCurrentBar ? currentBar.macroSpaceBloom : 0.55
         let resBoost      = hasCurrentBar ? currentBar.macroResonance : 0.45
 
-        let targetPadCut = (mode == .pulse ? 1050.0 : 1450.0) + filterHorizon * (mode == .pulse ? 1050.0 : 1100.0)
+        let targetPadCut = (activeMode == .pulse ? 1050.0 : 1450.0) + filterHorizon * (activeMode == .pulse ? 1050.0 : 1100.0)
         if abs(targetPadCut - lastPadCutHz) > 25.0 {
             lastPadCutHz = targetPadCut
-            let padQ = (mode == .pulse) ? (0.76 + 0.28 * resBoost) : 0.72
+            let padQ = (activeMode == .pulse) ? (0.76 + 0.28 * resBoost) : 0.72
             padLpL.set(cutoffHz: targetPadCut, q: padQ, sampleRate: sampleRate)
             padLpR.set(cutoffHz: targetPadCut, q: padQ, sampleRate: sampleRate)
         }
@@ -1435,7 +1698,7 @@ private final class FocusRenderState: @unchecked Sendable {
         let figEchoSend: Float
         let melEchoSend: Float
 
-        switch mode {
+        switch activeMode {
         case .loops, .furniture, .gymnopedies, .gnossiennes, .sarabandes, .debussy, .faure, .scriabin:
             // A quiet concert room: long, soft tail, almost no echo
             preDelayMs = 22.0
@@ -1447,15 +1710,15 @@ private final class FocusRenderState: @unchecked Sendable {
             tapeWowMs = 0.8
             figEchoSend = 0.04
             melEchoSend = 0.10
-        case .focus, .lateLight:
-            preDelayMs = 18.0
-            roomDecay = Float(0.83 + 0.03 * spaceBloom)
-            roomDampLP = 0.38
-            roomWet = 0.34
-            erMix = 0.30
+        case .focus, .lateLight, .creek, .mossGarden:
+            preDelayMs = (activeMode == .mossGarden) ? 24.0 : 18.0
+            roomDecay = Float((activeMode == .mossGarden ? 0.87 : 0.83) + 0.03 * spaceBloom)
+            roomDampLP = 0.36
+            roomWet = (activeMode == .mossGarden) ? 0.38 : 0.34
+            erMix = 0.32
             tapeToneHz = 3600.0
-            tapeWowMs = 1.15
-            figEchoSend = 0.22
+            tapeWowMs = 1.05
+            figEchoSend = (activeMode == .creek) ? 0.16 : 0.22
             melEchoSend = 0.24
         case .soirDete:
             // Impressionist salon: warm concert-room bloom, lighter tape echo so piano & harp stay limpid
@@ -1468,16 +1731,16 @@ private final class FocusRenderState: @unchecked Sendable {
             tapeWowMs = 0.95
             figEchoSend = 0.16
             melEchoSend = 0.20
-        case .pulse:
+        case .pulse, .nightDrive, .blackCircuit:
             preDelayMs = 14.0
-            roomDecay = Float(0.79 + 0.04 * spaceBloom)
+            roomDecay = Float((activeMode == .nightDrive ? 0.84 : 0.80) + 0.03 * spaceBloom)
             roomDampLP = 0.36
-            roomWet = 0.28
-            erMix = 0.26
-            tapeToneHz = 2900.0
-            tapeWowMs = 0.90
-            figEchoSend = 0.22
-            melEchoSend = 0.25
+            roomWet = activeMode == .nightDrive ? 0.30 : 0.26
+            erMix = 0.28
+            tapeToneHz = activeMode == .blackCircuit ? 2600.0 : 3100.0
+            tapeWowMs = 0.85
+            figEchoSend = activeMode == .nightDrive ? 0.18 : 0.22
+            melEchoSend = 0.26
         case .rain:
             preDelayMs = 24.0
             roomDecay = Float(0.86 + 0.03 * spaceBloom)
@@ -1508,6 +1771,17 @@ private final class FocusRenderState: @unchecked Sendable {
             tapeWowMs = 1.0
             figEchoSend = 0.10
             melEchoSend = 0.22
+        case .velvet:
+            // Intimate midnight velvet lounge: darker lush hall for Harmon-mute horn & syrupy Rhodes
+            preDelayMs = 22.0
+            roomDecay = Float(0.85 + 0.03 * spaceBloom)
+            roomDampLP = 0.32
+            roomWet = 0.30
+            erMix = 0.34
+            tapeToneHz = 2700.0
+            tapeWowMs = 1.25
+            figEchoSend = 0.14
+            melEchoSend = 0.24
         case .still, .dive:
             preDelayMs = 28.0
             roomDecay = Float(0.89 + 0.03 * spaceBloom)
@@ -1637,20 +1911,19 @@ private final class FocusRenderState: @unchecked Sendable {
                         visualRing.recordNote(midi: ev.midi, pan: ev.pan, velocity: ev.velocity, kind: evKindCode, clockSec: clockSec)
                     }
                     let root = currentBar.rootMidi
-                    switch mode {
+                    switch activeMode {
                     case .loops, .furniture, .gymnopedies, .gnossiennes, .sarabandes, .debussy, .faure, .scriabin:
                         // The composer's own notes on an open piano (accompaniment softer than the melody), with a faint
                         // electric-piano sheen on the melody for a modern, synthetic edge
                         if sampleBank.isAvailable {
                             let isMelody = ev.kind == .melody
-                            _ = samplerVoices[nextSamplerSlot].trigger(
+                            _ = samplerVoices[claimSamplerSlot()].trigger(
                                 bank: sampleBank, instrument: .piano, midi: ev.midi, rootMidi: root,
                                 velocity: ev.velocity, duration: ev.duration,
                                 level: ev.level * (isMelody ? 1.7 : (ev.kind == .bass ? 1.6 : 1.45)), pan: ev.pan,
                                 feltMuffle: false, justSweeten: false, sustainedLayer: false, narrowLow: true,
                                 rng: &noiseRNG, sampleRate: sampleRate
                             )
-                            nextSamplerSlot = (nextSamplerSlot + 1) % samplerVoices.count
                             if isMelody && ev.duration > 0.45 {
                                 electricPiano.trigger(midi: ev.midi, duration: ev.duration, velocity: ev.velocity * 0.75,
                                                       gain: 0.05, pan: 0.22, rng: &noiseRNG, sampleRate: sampleRate)
@@ -1673,69 +1946,105 @@ private final class FocusRenderState: @unchecked Sendable {
                             case .melody:
                                 inst = .piano
                                 felt = false
-                                scale = 1.65
+                                scale = 1.78
                             case .glint, .comp, .bass, .drum:
                                 inst = .harp
                                 felt = false
-                                scale = 1.95
+                                scale = 1.65
                             }
-                            _ = samplerVoices[nextSamplerSlot].trigger(
+                            _ = samplerVoices[claimSamplerSlot()].trigger(
                                 bank: sampleBank, instrument: inst, midi: ev.midi, rootMidi: root,
                                 velocity: ev.velocity, duration: ev.duration,
                                 level: ev.level * scale, pan: ev.pan,
                                 feltMuffle: felt, justSweeten: false, sustainedLayer: false,
                                 rng: &noiseRNG, sampleRate: sampleRate
                             )
-                            nextSamplerSlot = (nextSamplerSlot + 1) % samplerVoices.count
-                            // Subtle Buchla vactrol shimmer layered underneath melody notes for hybrid depth
-                            if ev.kind == .melody {
-                                let hybridEv = ScoredBellEvent(kind: .melody, at: ev.at, midi: ev.midi, duration: ev.duration, velocity: ev.velocity * 0.7, level: ev.level * 0.24, pan: ev.pan)
-                                bells[nextBellSlot].trigger(event: hybridEv, rng: &noiseRNG, sampleRate: sampleRate)
-                                nextBellSlot = (nextBellSlot + 1) % bells.count
+                        } else {
+                            bells[nextBellSlot].trigger(event: ev, rng: &noiseRNG, sampleRate: sampleRate)
+                            nextBellSlot = (nextBellSlot + 1) % bells.count
+                        }
+
+                    case .creek:
+                        // Hiroshi Yoshimura 'GREEN' — Creek: real rosewood Marimba water motion + soft Vibraphone + Harp + Solo Flute
+                        if sampleBank.isAvailable {
+                            let inst: AcousticInstrumentID
+                            let scale: Double
+                            let isWind: Bool
+                            switch ev.kind {
+                            case .figure: inst = .marimba; scale = 3.15; isWind = false
+                            case .comp:   inst = .vibe;    scale = 1.65; isWind = false
+                            case .glint:  inst = .harp;    scale = 1.95; isWind = false
+                            case .melody: inst = .flute;   scale = 0.94; isWind = true
+                            default:      inst = .marimba; scale = 2.40; isWind = false
                             }
+                            _ = samplerVoices[claimSamplerSlot()].trigger(
+                                bank: sampleBank, instrument: inst, midi: ev.midi, rootMidi: root,
+                                velocity: ev.velocity, duration: ev.duration,
+                                level: ev.level * scale, pan: ev.pan,
+                                feltMuffle: false, justSweeten: isWind, sustainedLayer: isWind,
+                                rng: &noiseRNG, sampleRate: sampleRate
+                            )
+                        } else {
+                            bells[nextBellSlot].trigger(event: ev, rng: &noiseRNG, sampleRate: sampleRate)
+                            nextBellSlot = (nextBellSlot + 1) % bells.count
+                        }
+
+                    case .mossGarden:
+                        // Hiroshi Yoshimura 'GREEN' — Moss Garden: glassy electric-bell chords + felt piano + bowed wine glasses + clarinet
+                        if ev.kind == .comp {
+                            electricPiano.trigger(midi: ev.midi, duration: ev.duration, velocity: ev.velocity, gain: 0.24, pan: ev.pan, rng: &noiseRNG, sampleRate: sampleRate)
+                        } else if sampleBank.isAvailable {
+                            let inst: AcousticInstrumentID
+                            let felt: Bool
+                            let scale: Double
+                            let isWind: Bool
+                            switch ev.kind {
+                            case .melody: inst = .piano;    felt = true;  scale = 1.75; isWind = false
+                            case .glint:  inst = .glass;    felt = false; scale = 1.48; isWind = true
+                            case .bass:   inst = .clarinet; felt = false; scale = 1.48; isWind = true
+                            default:      inst = .vibe;     felt = false; scale = 1.30; isWind = false
+                            }
+                            _ = samplerVoices[claimSamplerSlot()].trigger(
+                                bank: sampleBank, instrument: inst, midi: ev.midi, rootMidi: root,
+                                velocity: ev.velocity, duration: ev.duration,
+                                level: ev.level * scale, pan: ev.pan,
+                                feltMuffle: felt, justSweeten: isWind, sustainedLayer: isWind,
+                                rng: &noiseRNG, sampleRate: sampleRate
+                            )
                         } else {
                             bells[nextBellSlot].trigger(event: ev, rng: &noiseRNG, sampleRate: sampleRate)
                             nextBellSlot = (nextBellSlot + 1) % bells.count
                         }
 
                     case .soirDete:
-                        // Impressionist Chamber: Velvet Felt Upright Piano + Concert Harp arabesques + Soft Vibraphone warmth
+                        // Impressionist Chamber Ensemble: Velvet Felt Piano rolled chords & water ripples,
+                        // Open Piano cantabile melody, sweeping French Concert Harp, Solo Flute (expvib) & Clarinet
                         if sampleBank.isAvailable {
                             let inst: AcousticInstrumentID
                             let felt: Bool
                             let scale: Double
+                            let isWindLayer: Bool
                             switch ev.kind {
                             case .figure:
-                                switch barBellCursor % 3 {
-                                case 0:
-                                    inst = .piano; felt = true; scale = 1.58
-                                case 1:
-                                    inst = .harp; felt = false; scale = 1.24
-                                default:
-                                    inst = .vibe; felt = false; scale = 1.20
-                                }
+                                inst = .piano; felt = true; scale = 1.62; isWindLayer = false
                             case .melody:
-                                inst = .piano
-                                felt = false
-                                scale = 1.75
-                            case .glint, .comp, .bass, .drum:
-                                inst = .harp
-                                felt = false
-                                scale = 1.95
+                                inst = .piano; felt = false; scale = 1.92; isWindLayer = false
+                            case .glint:
+                                inst = .harp; felt = false; scale = 1.68; isWindLayer = false
+                            case .comp:
+                                inst = .flute; felt = false; scale = 1.52; isWindLayer = true
+                            case .bass:
+                                inst = .clarinet; felt = false; scale = 1.48; isWindLayer = true
+                            case .drum:
+                                inst = .harp; felt = false; scale = 1.40; isWindLayer = false
                             }
-                            _ = samplerVoices[nextSamplerSlot].trigger(
+                            _ = samplerVoices[claimSamplerSlot()].trigger(
                                 bank: sampleBank, instrument: inst, midi: ev.midi, rootMidi: root,
                                 velocity: ev.velocity, duration: ev.duration,
                                 level: ev.level * scale, pan: ev.pan,
-                                feltMuffle: felt, justSweeten: false, sustainedLayer: false,
+                                feltMuffle: felt, justSweeten: isWindLayer, sustainedLayer: isWindLayer,
                                 rng: &noiseRNG, sampleRate: sampleRate
                             )
-                            nextSamplerSlot = (nextSamplerSlot + 1) % samplerVoices.count
-                            if ev.kind == .melody {
-                                let hybridEv = ScoredBellEvent(kind: .melody, at: ev.at, midi: ev.midi, duration: ev.duration, velocity: ev.velocity * 0.65, level: ev.level * 0.16, pan: ev.pan)
-                                bells[nextBellSlot].trigger(event: hybridEv, rng: &noiseRNG, sampleRate: sampleRate)
-                                nextBellSlot = (nextBellSlot + 1) % bells.count
-                            }
                         } else {
                             bells[nextBellSlot].trigger(event: ev, rng: &noiseRNG, sampleRate: sampleRate)
                             nextBellSlot = (nextBellSlot + 1) % bells.count
@@ -1745,27 +2054,38 @@ private final class FocusRenderState: @unchecked Sendable {
                         // Donato Dozzy × Wata Igarashi: PolyBLEP ZDF Analog + 3:4 Mutable Rings in 3D Binaural Orbit
                         if ev.kind == .glint {
                             if sampleBank.isAvailable {
-                                _ = samplerVoices[nextSamplerSlot].trigger(
+                                _ = samplerVoices[claimSamplerSlot()].trigger(
                                     bank: sampleBank, instrument: .harp, midi: ev.midi, rootMidi: root,
                                     velocity: ev.velocity, duration: 0.9, level: ev.level * 2.1, pan: ev.pan,
                                     rng: &noiseRNG, sampleRate: sampleRate
                                 )
-                                nextSamplerSlot = (nextSamplerSlot + 1) % samplerVoices.count
                             } else {
                                 bells[nextBellSlot].trigger(event: ev, rng: &noiseRNG, sampleRate: sampleRate)
                                 nextBellSlot = (nextBellSlot + 1) % bells.count
                             }
                         } else if ev.kind == .melody {
-                            // Polyrhythmic 3-against-4 physical modal resonator (Mutable Instruments Rings)
-                            let structure = 0.16 + 0.28 * currentBar.macroResonance
-                            let position = 0.18 + 0.24 * currentBar.macroSpaceBloom
-                            rings.strike(
-                                midi: ev.midi, velocity: ev.velocity,
-                                structure: structure, brightness: 0.45 + 0.35 * currentBar.macroFilterHorizon,
-                                damping: 0.75 + 0.55 * currentBar.macroSpaceBloom, position: position,
-                                level: ev.level * 1.95, pan: ev.pan,
-                                rng: &noiseRNG, sampleRate: sampleRate
-                            )
+                            // Warm acoustic Concert Harp / Vibraphone polyrhythm (replaces stiff metallic modal pings)
+                            if sampleBank.isAvailable {
+                                let warmMidi = ev.midi > 76 ? ev.midi - 12 : ev.midi
+                                let inst: AcousticInstrumentID = (barBellCursor % 2 == 0) ? .harp : .vibe
+                                _ = samplerVoices[claimSamplerSlot()].trigger(
+                                    bank: sampleBank, instrument: inst, midi: warmMidi, rootMidi: root,
+                                    velocity: ev.velocity * 0.85, duration: max(0.65, ev.duration * 1.4),
+                                    level: ev.level * (inst == .harp ? 1.55 : 1.35), pan: ev.pan,
+                                    feltMuffle: false, justSweeten: false, sustainedLayer: false,
+                                    rng: &noiseRNG, sampleRate: sampleRate
+                                )
+                            } else {
+                                let structure = 0.08 + 0.14 * currentBar.macroResonance
+                                let position = 0.18 + 0.24 * currentBar.macroSpaceBloom
+                                rings.strike(
+                                    midi: ev.midi, velocity: ev.velocity,
+                                    structure: structure, brightness: 0.38 + 0.28 * currentBar.macroFilterHorizon,
+                                    damping: 0.75 + 0.55 * currentBar.macroSpaceBloom, position: position,
+                                    level: ev.level * 1.35, pan: ev.pan,
+                                    rng: &noiseRNG, sampleRate: sampleRate
+                                )
+                            }
                         } else {
                             analogs[nextAnalogSlot].trigger(
                                 event: ev,
@@ -1778,14 +2098,13 @@ private final class FocusRenderState: @unchecked Sendable {
                             nextAnalogSlot = (nextAnalogSlot + 1) % analogs.count
                             // Fuse warm real CC0 vibraphone body on accented steps so PULSE breathes acoustically
                             if sampleBank.isAvailable && (barBellCursor % 3 == 0) {
-                                _ = samplerVoices[nextSamplerSlot].trigger(
+                                _ = samplerVoices[claimSamplerSlot()].trigger(
                                     bank: sampleBank, instrument: .vibe, midi: ev.midi, rootMidi: root,
                                     velocity: ev.velocity * 0.85, duration: ev.duration * 1.15,
                                     level: ev.level * 0.62, pan: ev.pan * 0.75,
                                     feltMuffle: false, justSweeten: false, sustainedLayer: false,
                                     rng: &noiseRNG, sampleRate: sampleRate
                                 )
-                                nextSamplerSlot = (nextSamplerSlot + 1) % samplerVoices.count
                             }
                         }
 
@@ -1793,15 +2112,14 @@ private final class FocusRenderState: @unchecked Sendable {
                         // Hiroshi Yoshimura 'Green': Real CC0 Vibraphone, Friction Wine Glasses & Concert Harp in Rain
                         if sampleBank.isAvailable {
                             let inst: AcousticInstrumentID = (ev.kind == .glint) ? .harp : ((barBellCursor % 2 == 0) ? .vibe : .glass)
-                            let scale: Double = (inst == .glass) ? 1.55 : (inst == .harp ? 2.1 : 1.45)
-                            _ = samplerVoices[nextSamplerSlot].trigger(
+                            let scale: Double = (inst == .glass) ? 1.32 : (inst == .harp ? 1.85 : 1.50)
+                            _ = samplerVoices[claimSamplerSlot()].trigger(
                                 bank: sampleBank, instrument: inst, midi: ev.midi, rootMidi: root,
                                 velocity: ev.velocity, duration: ev.duration,
                                 level: ev.level * scale, pan: ev.pan,
                                 feltMuffle: false, justSweeten: inst == .glass, sustainedLayer: false,
                                 rng: &noiseRNG, sampleRate: sampleRate
                             )
-                            nextSamplerSlot = (nextSamplerSlot + 1) % samplerVoices.count
                         } else {
                             glassBowls[nextBowlSlot].trigger(event: ev, rng: &noiseRNG)
                             nextBowlSlot = (nextBowlSlot + 1) % glassBowls.count
@@ -1811,14 +2129,13 @@ private final class FocusRenderState: @unchecked Sendable {
                         // Ryuichi Sakamoto '12' × Nils Frahm: Real CC0 Velvet Felt Upright Piano + Bowed Wine Glass
                         if sampleBank.isAvailable {
                             let inst: AcousticInstrumentID = (ev.kind == .glint) ? .glass : .piano
-                            _ = samplerVoices[nextSamplerSlot].trigger(
+                            _ = samplerVoices[claimSamplerSlot()].trigger(
                                 bank: sampleBank, instrument: inst, midi: ev.midi, rootMidi: root,
                                 velocity: ev.velocity, duration: ev.duration,
-                                level: ev.level * (inst == .piano ? 1.95 : 1.75), pan: ev.pan,
+                                level: ev.level * (inst == .piano ? 2.15 : 1.60), pan: ev.pan,
                                 feltMuffle: inst == .piano, justSweeten: inst == .glass, sustainedLayer: false,
                                 rng: &noiseRNG, sampleRate: sampleRate
                             )
-                            nextSamplerSlot = (nextSamplerSlot + 1) % samplerVoices.count
                         } else if ev.kind == .glint {
                             glassBowls[nextBowlSlot].trigger(event: ev, rng: &noiseRNG)
                             nextBowlSlot = (nextBowlSlot + 1) % glassBowls.count
@@ -1831,51 +2148,185 @@ private final class FocusRenderState: @unchecked Sendable {
                         // Zero-Ego Study: Friction-Bowed Wine Glasses + Whisper Felt Piano (no melody hook, pure suspended field)
                         if sampleBank.isAvailable {
                             let inst: AcousticInstrumentID = (ev.kind == .glint) ? .glass : ((barBellCursor % 2 == 0) ? .piano : .glass)
-                            _ = samplerVoices[nextSamplerSlot].trigger(
+                            _ = samplerVoices[claimSamplerSlot()].trigger(
                                 bank: sampleBank, instrument: inst, midi: ev.midi, rootMidi: root,
                                 velocity: ev.velocity * 0.82, duration: ev.duration * 1.2,
                                 level: ev.level * (inst == .piano ? 1.45 : 1.65), pan: ev.pan,
                                 feltMuffle: true, justSweeten: true, sustainedLayer: false,
                                 rng: &noiseRNG, sampleRate: sampleRate
                             )
-                            nextSamplerSlot = (nextSamplerSlot + 1) % samplerVoices.count
                         } else {
                             glassBowls[nextBowlSlot].trigger(event: ev, rng: &noiseRNG)
                             nextBowlSlot = (nextBowlSlot + 1) % glassBowls.count
                         }
 
                     case .groove:
-                        // Low Sun: electric piano comping, flatwound bass, synthesized kit, vibe motif, harp ostinato
+                        // Low Sun: Suitcase Rhodes, Upright Contrabass Pizz + Flatwound glue, real CC0 acoustic kit, vibe & harp
                         switch ev.kind {
                         case .drum:
                             if let drum = GrooveDrum(rawValue: ev.midi) {
                                 let g: Float
                                 switch drum {
-                                case .kick: g = 0.45
-                                case .snare: g = 0.48
-                                case .ghostSnare: g = 0.36
-                                case .rim: g = 0.30
-                                case .shaker: g = 0.36
-                                case .tightHat: g = 0.28
-                                case .openHat: g = 0.26
+                                case .kick: g = 0.37
+                                case .snare: g = 0.26
+                                case .ghostSnare: g = 0.21
+                                case .rim: g = 0.25
+                                case .shaker: g = 0.14
+                                case .tightHat: g = 0.15
+                                case .openHat: g = 0.17
                                 }
-                                drumKit.trigger(drum, velocity: ev.velocity, gain: g * intGrooveScale, pan: ev.pan, rng: &noiseRNG, sampleRate: sampleRate)
+                                drumKit.trigger(drum, velocity: ev.velocity, gain: g * intGrooveScale, pan: ev.pan, bank: sampleBank, rng: &noiseRNG, sampleRate: sampleRate)
                             }
                         case .bass:
-                            bassGuitar.pluck(midi: ev.midi, duration: ev.duration, velocity: ev.velocity, gain: 0.40, rng: &noiseRNG, sampleRate: sampleRate)
-                        case .comp, .figure:
-                            electricPiano.trigger(midi: ev.midi, duration: ev.duration, velocity: ev.velocity, gain: 0.21, pan: ev.pan, rng: &noiseRNG, sampleRate: sampleRate)
-                        case .melody, .glint:
                             if sampleBank.isAvailable {
-                                let inst: AcousticInstrumentID = ev.kind == .melody ? .vibe : .harp
-                                _ = samplerVoices[nextSamplerSlot].trigger(
-                                    bank: sampleBank, instrument: inst, midi: ev.midi, rootMidi: root,
+                                // Monophonic release on previous upright contrabass pluck for clean woody groove articulation
+                                for idx in 0..<samplerVoices.count where samplerVoices[idx].active && samplerVoices[idx].instrument == .contrabass {
+                                    samplerVoices[idx].softRelease(tau: 0.055)
+                                }
+                                _ = samplerVoices[claimSamplerSlot()].trigger(
+                                    bank: sampleBank, instrument: .contrabass, midi: ev.midi, rootMidi: root,
                                     velocity: ev.velocity, duration: ev.duration,
-                                    level: ev.level * (inst == .vibe ? 1.5 : 2.0), pan: ev.pan,
+                                    level: 0.28, pan: 0.0,
                                     feltMuffle: false, justSweeten: false, sustainedLayer: false,
                                     rng: &noiseRNG, sampleRate: sampleRate
                                 )
-                                nextSamplerSlot = (nextSamplerSlot + 1) % samplerVoices.count
+                                // Gentle flatwound low-end sustain underneath the real upright pizzicato attack
+                                bassGuitar.pluck(midi: ev.midi, duration: ev.duration, velocity: ev.velocity * 0.85, gain: 0.17, rng: &noiseRNG, sampleRate: sampleRate)
+                            } else {
+                                bassGuitar.pluck(midi: ev.midi, duration: ev.duration, velocity: ev.velocity, gain: 0.33, rng: &noiseRNG, sampleRate: sampleRate)
+                            }
+                        case .comp, .figure:
+                            electricPiano.trigger(midi: ev.midi, duration: ev.duration, velocity: ev.velocity, gain: 0.28, pan: ev.pan, rng: &noiseRNG, sampleRate: sampleRate)
+                        case .melody, .glint:
+                            if sampleBank.isAvailable {
+                                let inst: AcousticInstrumentID = ev.kind == .melody ? .vibe : .harp
+                                _ = samplerVoices[claimSamplerSlot()].trigger(
+                                    bank: sampleBank, instrument: inst, midi: ev.midi, rootMidi: root,
+                                    velocity: ev.velocity, duration: ev.duration,
+                                    level: ev.level * 1.85, pan: ev.pan,
+                                    feltMuffle: false, justSweeten: false, sustainedLayer: false,
+                                    rng: &noiseRNG, sampleRate: sampleRate
+                                )
+                            } else {
+                                bells[nextBellSlot].trigger(event: ev, rng: &noiseRNG, sampleRate: sampleRate)
+                                nextBellSlot = (nextBellSlot + 1) % bells.count
+                            }
+                        }
+                    case .velvet:
+                        // After Hours (VELVET): slow-burn 12/8 Rhodes, upright bass, late cross-stick/snare, Miles Harmon-mute trumpet
+                        switch ev.kind {
+                        case .drum:
+                            if let drum = GrooveDrum(rawValue: ev.midi) {
+                                let g: Float
+                                switch drum {
+                                case .kick: g = 0.36
+                                case .snare: g = 0.22
+                                case .ghostSnare: g = 0.16
+                                case .rim: g = 0.24
+                                case .shaker: g = 0.10
+                                case .tightHat: g = 0.12
+                                case .openHat: g = 0.14
+                                }
+                                drumKit.trigger(drum, velocity: ev.velocity, gain: g * intGrooveScale, pan: ev.pan, bank: sampleBank, rng: &noiseRNG, sampleRate: sampleRate)
+                            }
+                        case .bass:
+                            if sampleBank.isAvailable {
+                                for idx in 0..<samplerVoices.count where samplerVoices[idx].active && samplerVoices[idx].instrument == .contrabass {
+                                    samplerVoices[idx].softRelease(tau: 0.065)
+                                }
+                                _ = samplerVoices[claimSamplerSlot()].trigger(
+                                    bank: sampleBank, instrument: .contrabass, midi: ev.midi, rootMidi: root,
+                                    velocity: ev.velocity, duration: ev.duration,
+                                    level: 0.30, pan: 0.0,
+                                    feltMuffle: false, justSweeten: false, sustainedLayer: false,
+                                    rng: &noiseRNG, sampleRate: sampleRate
+                                )
+                                bassGuitar.pluck(midi: ev.midi, duration: ev.duration, velocity: ev.velocity * 0.80, gain: 0.17, rng: &noiseRNG, sampleRate: sampleRate)
+                            } else {
+                                bassGuitar.pluck(midi: ev.midi, duration: ev.duration, velocity: ev.velocity, gain: 0.32, rng: &noiseRNG, sampleRate: sampleRate)
+                            }
+                        case .comp, .figure:
+                            electricPiano.trigger(midi: ev.midi, duration: ev.duration, velocity: ev.velocity, gain: 0.25, pan: ev.pan, rng: &noiseRNG, sampleRate: sampleRate)
+                        case .melody:
+                            if sampleBank.isAvailable {
+                                // Smoky CC0 Harmon-mute trumpet floating straight into the midnight hall
+                                _ = samplerVoices[claimSamplerSlot()].trigger(
+                                    bank: sampleBank, instrument: .trumpet, midi: ev.midi, rootMidi: root,
+                                    velocity: ev.velocity, duration: ev.duration,
+                                    level: ev.level * 1.55, pan: ev.pan,
+                                    feltMuffle: false, justSweeten: true, sustainedLayer: true,
+                                    rng: &noiseRNG, sampleRate: sampleRate
+                                )
+                            } else {
+                                bells[nextBellSlot].trigger(event: ev, rng: &noiseRNG, sampleRate: sampleRate)
+                                nextBellSlot = (nextBellSlot + 1) % bells.count
+                            }
+                        case .glint:
+                            if sampleBank.isAvailable {
+                                _ = samplerVoices[claimSamplerSlot()].trigger(
+                                    bank: sampleBank, instrument: .harp, midi: ev.midi, rootMidi: root,
+                                    velocity: ev.velocity, duration: ev.duration,
+                                    level: ev.level * 1.65, pan: ev.pan,
+                                    feltMuffle: false, justSweeten: false, sustainedLayer: false,
+                                    rng: &noiseRNG, sampleRate: sampleRate
+                                )
+                            }
+                        }
+
+                    case .nightDrive, .blackCircuit:
+                        // High-momentum PULSE suite movements: tight club kit + rolling bass + Fred again.. piano / Reznor analog
+                        let isHouse = (activeMode == .nightDrive)
+                        switch ev.kind {
+                        case .drum:
+                            if let drum = GrooveDrum(rawValue: ev.midi) {
+                                let g: Float
+                                switch drum {
+                                case .kick:       g = isHouse ? 0.44 : 0.42
+                                case .snare:      g = isHouse ? 0.22 : 0.26
+                                case .ghostSnare: g = 0.18
+                                case .rim:        g = isHouse ? 0.20 : 0.26
+                                case .shaker:     g = 0.12
+                                case .tightHat:   g = isHouse ? 0.17 : 0.16
+                                case .openHat:    g = isHouse ? 0.18 : 0.15
+                                }
+                                drumKit.trigger(drum, velocity: ev.velocity, gain: g * intGrooveScale, pan: ev.pan, bank: sampleBank, clubPunch: true, rng: &noiseRNG, sampleRate: sampleRate)
+                            }
+                        case .bass:
+                            bassGuitar.pluck(midi: ev.midi, duration: ev.duration, velocity: ev.velocity, gain: isHouse ? 0.34 : 0.36, rng: &noiseRNG, sampleRate: sampleRate)
+                        case .comp:
+                            if sampleBank.isAvailable {
+                                _ = samplerVoices[claimSamplerSlot()].trigger(
+                                    bank: sampleBank, instrument: .piano, midi: ev.midi, rootMidi: root,
+                                    velocity: ev.velocity, duration: ev.duration,
+                                    level: ev.level * (isHouse ? 1.55 : 1.75), pan: ev.pan,
+                                    feltMuffle: !isHouse, justSweeten: false, sustainedLayer: false,
+                                    rng: &noiseRNG, sampleRate: sampleRate
+                                )
+                            } else {
+                                bells[nextBellSlot].trigger(event: ev, rng: &noiseRNG, sampleRate: sampleRate)
+                                nextBellSlot = (nextBellSlot + 1) % bells.count
+                            }
+                        case .figure:
+                            // Warm filtered PolyBLEP analog shimmer (Night Drive) or Reznor dark motor bass (Black Circuit)
+                            analogs[nextAnalogSlot].trigger(
+                                event: ev,
+                                filterHorizon: currentBar.macroFilterHorizon,
+                                resonanceBoost: currentBar.macroResonance * (isHouse ? 0.85 : 1.15),
+                                isPluck: false,
+                                rng: &noiseRNG,
+                                sampleRate: sampleRate
+                            )
+                            nextAnalogSlot = (nextAnalogSlot + 1) % analogs.count
+                        case .melody, .glint:
+                            if sampleBank.isAvailable {
+                                let inst: AcousticInstrumentID = isHouse ? .piano : .harp
+                                _ = samplerVoices[claimSamplerSlot()].trigger(
+                                    bank: sampleBank, instrument: inst, midi: ev.midi, rootMidi: root,
+                                    velocity: ev.velocity, duration: ev.duration,
+                                    level: ev.level * (isHouse ? 1.80 : 1.65), pan: ev.pan,
+                                    feltMuffle: false, justSweeten: false, sustainedLayer: false,
+                                    rng: &noiseRNG, sampleRate: sampleRate
+                                )
                             } else {
                                 bells[nextBellSlot].trigger(event: ev, rng: &noiseRNG, sampleRate: sampleRate)
                                 nextBellSlot = (nextBellSlot + 1) % bells.count
@@ -1892,22 +2343,54 @@ private final class FocusRenderState: @unchecked Sendable {
                     }
                     if ev.kind == .strings {
                         if sampleBank.isAvailable {
-                            // Real CC0 Cello Section sustained vibrato (octave-clamped into cello sweet spot)
-                            let celloMidi = ev.midi > 64 ? ev.midi - 12 : ev.midi
-                            let susInst: AcousticInstrumentID = (mode == .rain && barSustainCursor % 2 == 1) ? .glass : .cello
-                            _ = samplerVoices[nextSamplerSlot].trigger(
-                                bank: sampleBank, instrument: susInst, midi: celloMidi, rootMidi: currentBar.rootMidi,
-                                velocity: 0.72, duration: ev.duration,
-                                level: ev.level * (susInst == .cello ? 2.4 : 1.7), pan: ev.pan,
+                            // Real CC0 Orchestral & Chamber Strings:
+                            // - Violin Section + expressive Solo Violin duet on singing high lines (Kinetic Pulse, Soir d'Été, Gymnopédie)
+                            // - Cello Section for warm low lines (< MIDI 64) — zero synthetic wavetable buzz!
+                            let susInst: AcousticInstrumentID
+                            let strMidi: Int
+                            let strScale: Double
+                            var addSoloDuet = false
+                            if activeMode == .rain && barSustainCursor % 2 == 1 {
+                                susInst = .glass
+                                strMidi = ev.midi > 74 ? ev.midi - 12 : ev.midi
+                                strScale = 1.45
+                            } else if ev.midi >= 64 {
+                                strMidi = ev.midi > 83 ? ev.midi - 12 : ev.midi
+                                if (activeMode == .pulse || activeMode == .soirDete || activeMode == .drift) && strMidi >= 69 {
+                                    // Lush Violin Section foundation + singing intimate Solo Violin voice on top
+                                    susInst = .violin
+                                    strScale = (activeMode == .pulse) ? 1.65 : 1.45
+                                    addSoloDuet = true
+                                } else {
+                                    susInst = .violin
+                                    strScale = (activeMode == .pulse) ? 2.10 : 1.90
+                                }
+                            } else {
+                                susInst = .cello
+                                strMidi = ev.midi
+                                strScale = 2.40
+                            }
+                            _ = samplerVoices[claimSamplerSlot()].trigger(
+                                bank: sampleBank, instrument: susInst, midi: strMidi, rootMidi: currentBar.rootMidi,
+                                velocity: 0.70, duration: ev.duration,
+                                level: ev.level * strScale, pan: ev.pan,
                                 feltMuffle: false, justSweeten: true, sustainedLayer: true,
                                 rng: &noiseRNG, sampleRate: sampleRate
                             )
-                            nextSamplerSlot = (nextSamplerSlot + 1) % samplerVoices.count
+                            if addSoloDuet {
+                                _ = samplerVoices[claimSamplerSlot()].trigger(
+                                    bank: sampleBank, instrument: .soloViolin, midi: strMidi, rootMidi: currentBar.rootMidi,
+                                    velocity: 0.68, duration: ev.duration,
+                                    level: ev.level * (activeMode == .pulse ? 1.18 : 0.95), pan: -ev.pan * 0.45,
+                                    feltMuffle: false, justSweeten: true, sustainedLayer: true,
+                                    rng: &noiseRNG, sampleRate: sampleRate
+                                )
+                            }
+                        } else {
+                            // Zero-sample fallback only
+                            strings[nextStringSlot].trigger(event: ev, rootMidi: currentBar.rootMidi, rng: &noiseRNG, sampleRate: sampleRate)
+                            nextStringSlot = (nextStringSlot + 1) % strings.count
                         }
-                        // Layer subtle soft ensemble harmonic air underneath for seamless legato overlap
-                        let airEv = ScoredSustainEvent(kind: .strings, at: ev.at, midi: ev.midi, duration: ev.duration, level: ev.level * (sampleBank.isAvailable ? 0.35 : 1.0), pan: ev.pan)
-                        strings[nextStringSlot].trigger(event: airEv, rootMidi: currentBar.rootMidi, rng: &noiseRNG, sampleRate: sampleRate)
-                        nextStringSlot = (nextStringSlot + 1) % strings.count
                     } else {
                         pads[nextPadSlot].trigger(event: ev, rootMidi: currentBar.rootMidi, rng: &noiseRNG)
                         nextPadSlot = (nextPadSlot + 1) % pads.count
@@ -1926,15 +2409,24 @@ private final class FocusRenderState: @unchecked Sendable {
             var figL: Float = 0, figR: Float = 0
             var melL: Float = 0, melR: Float = 0
             var celloL: Float = 0, celloR: Float = 0
+            var contrabassMono: Float = 0
 
-            for sv in 0..<samplerVoices.count where samplerVoices[sv].active {
-                let (vL, vR) = samplerVoices[sv].step(dt: dt)
-                if samplerVoices[sv].isSustainedLayer {
-                    celloL += vL; celloR += vR
-                } else if samplerVoices[sv].instrument == .vibe {
-                    figL += vL; figR += vR
-                } else {
-                    melL += vL; melR += vR
+            // Stepped in place through a buffer pointer: reading voices through the array getter copied each
+            // voice (and retained its sample) every sample, which was most of the render time in busy worlds
+            samplerVoices.withUnsafeMutableBufferPointer { vs in
+                for sv in 0..<vs.count where vs[sv].active {
+                    let (vL, vR) = vs[sv].step(dt: dt)
+                    let inst = vs[sv].instrument
+                    if inst == .contrabass {
+                        // Upright contrabass stays dry and centered in the bass bus (zero tape echo / chorus blur)
+                        contrabassMono += 0.5 * (vL + vR)
+                    } else if vs[sv].isSustainedLayer {
+                        celloL += vL; celloR += vR
+                    } else if inst == .vibe || inst == .marimba {
+                        figL += vL; figR += vR
+                    } else {
+                        melL += vL; melR += vR
+                    }
                 }
             }
             for b in 0..<bells.count where bells[b].active {
@@ -1954,9 +2446,11 @@ private final class FocusRenderState: @unchecked Sendable {
                 melL += sL; melR += sR
             }
 
-            if mode == .groove || mode.isPianoWorld {
-                // Suitcase electric piano with a slow, shallow autopan
-                let (eL, eR) = electricPiano.step(dt: dt, tremHz: 4.6, tremDepth: 0.10, rng: &noiseRNG, sampleRate: sampleRate)
+            if activeMode == .groove || activeMode == .velvet || activeMode == .mossGarden || activeMode.isPianoWorld {
+                // Classic Fender Suitcase stereo vibrato (slow hypnotic sway on Low Sun, darker 2.4 Hz on Velvet, dreamy 1.8 Hz on Moss Garden)
+                let tremHz: Double = activeMode == .mossGarden ? 1.8 : (activeMode == .velvet ? 2.4 : (activeMode == .groove ? 3.6 : 4.4))
+                let tremDepth: Float = activeMode == .mossGarden ? 0.20 : (activeMode == .velvet ? 0.28 : (activeMode == .groove ? 0.24 : 0.10))
+                let (eL, eR) = electricPiano.step(dt: dt, tremHz: tremHz, tremDepth: tremDepth, rng: &noiseRNG, sampleRate: sampleRate)
                 figL += eL; figR += eR
             }
 
@@ -1964,46 +2458,46 @@ private final class FocusRenderState: @unchecked Sendable {
             let (ringRawL, ringRawR) = rings.step(dt: dt, noise: &noiseRNG)
             let (ringBinL, ringBinR) = binauralOrbit.process(
                 ringRawL, ringRawR,
-                orbitHz: mode == .pulse ? 0.055 : 0.032,
-                maxAzimuthRad: mode == .pulse ? 1.20 : 0.85,
+                orbitHz: activeMode == .pulse ? 0.055 : 0.032,
+                maxAzimuthRad: activeMode == .pulse ? 1.20 : 0.85,
                 dt: dt, sampleRate: sampleRate
             )
             melL += ringBinL
             melR += ringBinR
 
-            // Subtle warm pickup/console saturation on figure bus
-            let bias: Float = 0.119427 // tanh(0.12)
-            figL = (tanh(1.85 * figL + 0.12) - bias) / 1.85
-            figR = (tanh(1.85 * figR + 0.12) - bias) / 1.85
+            // Gentle warm console saturation on figure bus (open transients, zero fuzz)
+            let bias: Float = 0.099668 // tanh(0.10)
+            figL = (tanh(1.35 * figL + 0.10) - bias) / 1.35
+            figR = (tanh(1.35 * figR + 0.10) - bias) / 1.35
 
-            // Roland RE-201 Tape Space Echo + Dual-LFO Stereo Chorus
+            // Roland RE-201 Tape Space Echo + restrained Stereo Chorus (keeps acoustic piano/harp solid)
             let (feL, feR) = figureTapeEcho.process(
                 figL, figR,
                 delaySecL: figDelayL, delaySecR: figDelayR,
-                send: figEchoSend, feedback: 0.36,
-                toneHz: tapeToneHz, wowDepthMs: tapeWowMs,
+                send: figEchoSend, feedback: 0.34,
+                toneHz: tapeToneHz, wowDepthMs: tapeWowMs * 0.80,
                 dt: dt, sampleRate: sampleRate
             )
-            let (fcL, fcR) = figureChorus.process(feL, feR, dt: dt, sampleRate: sampleRate, depthSec: 0.0016, amount: mode == .pulse ? 0.14 : 0.22)
+            let (fcL, fcR) = figureChorus.process(feL, feR, dt: dt, sampleRate: sampleRate, depthSec: 0.0013, amount: 0.12)
 
             let (meL, meR) = melodyTapeEcho.process(
                 melL, melR,
                 delaySecL: melDelayL, delaySecR: melDelayR,
-                send: melEchoSend, feedback: 0.35,
-                toneHz: tapeToneHz * 0.92, wowDepthMs: tapeWowMs * 1.15,
+                send: melEchoSend, feedback: 0.32,
+                toneHz: tapeToneHz * 0.92, wowDepthMs: tapeWowMs * 0.85,
                 dt: dt, sampleRate: sampleRate
             )
-            let (mcL, mcR) = melodyChorus.process(meL, meR, dt: dt, sampleRate: sampleRate, depthSec: 0.0011, amount: mode == .drift ? 0.10 : 0.14)
+            let (mcL, mcR) = melodyChorus.process(meL, meR, dt: dt, sampleRate: sampleRate, depthSec: 0.0009, amount: 0.07)
 
-            // Mutable Instruments Beads Live Granular Cloud (feeds on real acoustic piano / vibe / harp / rings!)
+            // Mutable Instruments Beads Live Granular Cloud (zero +12st octave-up shimmer pings; pure warm tape halo)
             let cloudInL = melL + figL * 0.65
             let cloudInR = melR + figR * 0.65
-            let cloudDens: Double = (mode == .drift || mode == .still) ? 5.8 : (mode == .rain ? 7.2 : 6.5)
-            let cloudShim: Double = (mode == .rain) ? 0.36 : (mode == .pulse ? 0.12 : (mode == .drift ? 0.18 : (mode == .still ? 0.14 : 0.28)))
-            let cloudRev: Double  = (mode == .drift || mode == .still) ? 0.48 : (mode == .focus ? 0.34 : 0.28)
-            let isSatieWorld = mode.isPianoWorld
-            let cloudSub: Double  = isSatieWorld ? 0.0 : ((mode == .pulse) ? 0.36 : ((mode == .drift || mode == .still) ? 0.30 : 0.14))
-            let baseCloudWet: Float = (mode == .drift || mode == .still) ? 0.34 : (mode == .rain ? 0.30 : (mode == .pulse ? 0.16 : 0.24))
+            let cloudDens: Double = (activeMode == .drift || activeMode == .still) ? 5.2 : (activeMode == .rain ? 6.2 : 5.6)
+            let cloudShim: Double = 0.0
+            let cloudRev: Double  = (activeMode == .drift || activeMode == .still) ? 0.45 : (activeMode == .focus || activeMode == .soirDete ? 0.32 : 0.26)
+            let isSatieWorld = activeMode.isPianoWorld
+            let cloudSub: Double  = isSatieWorld ? 0.0 : ((activeMode == .pulse) ? 0.34 : ((activeMode == .drift || activeMode == .still) ? 0.28 : 0.18))
+            let baseCloudWet: Float = (activeMode == .drift || activeMode == .still) ? 0.30 : (activeMode == .rain ? 0.28 : (activeMode == .pulse ? 0.15 : 0.20))
             // The Satie worlds keep the granular cloud faint: the piano should sound like a piano
             let cloudWet: Float = baseCloudWet * intCloudScale * (isSatieWorld ? 0.45 : 1.0)
             let (beadsL, beadsR) = beads.process(
@@ -2023,11 +2517,11 @@ private final class FocusRenderState: @unchecked Sendable {
             }
             let strCleanL = strHpL.highpass(strLpL.lowpass(sL))
             let strCleanR = strHpR.highpass(strLpR.lowpass(sR))
-            let (scL, scR) = stringChorus.process(strCleanL, strCleanR, dt: dt, sampleRate: sampleRate, depthSec: 0.0032, amount: 0.28)
+            let (scL, scR) = stringChorus.process(strCleanL, strCleanR, dt: dt, sampleRate: sampleRate, depthSec: 0.0026, amount: 0.20)
 
             // 3. Render Just-Intonation Wide Pad + Acoustic Bass
             var pL: Float = 0, pR: Float = 0
-            var bsL: Float = 0, bsR: Float = 0
+            var bsL: Float = contrabassMono, bsR: Float = contrabassMono
             for k in 0..<pads.count where pads[k].active {
                 let (vL, vR) = pads[k].step(dt: dt, bank: bank)
                 if pads[k].isBass { bsL += vL; bsR += vR } else { pL += vL; pR += vR }
@@ -2045,7 +2539,7 @@ private final class FocusRenderState: @unchecked Sendable {
             var betaPadGainR: Float = 1.0
             var betaSheenL: Float = 1.0
             var betaSheenR: Float = 1.0
-            if mode == .pulse {
+            if activeMode == .pulse {
                 let grv = grooveEngine.step(
                     clockSec: clockSec, spb: spb, dt: dt, sampleRate: sampleRate,
                     sineTable: bank.sineTable, noise: &noiseRNG
@@ -2063,10 +2557,8 @@ private final class FocusRenderState: @unchecked Sendable {
                 betaAmPhase += 14.40 * dt
                 if betaAmPhase >= 1.0 { betaAmPhase -= floor(betaAmPhase) }
                 // New: the 14.4 Hz pad tremolo fades to 40% between minutes 20 and 30
-                let sessionSec = hasCurrentBar ? Double(currentBar.barIndex) * currentBar.secondsPerBar : clockSec
-                let tremoloFade: Float = (SoundCandidate.isOn && sessionSec > 1200) ? max(0.4, 1.0 - Float((sessionSec - 1200) / 600) * 0.6) : 1.0
-                let padDepth: Float = (intensity == .still ? 0.14 : (intensity == .deep ? 0.22 : 0.18)) * tremoloFade
-                let sheenDepth: Float = (intensity == .still ? 0.05 : (intensity == .deep ? 0.11 : 0.08)) * tremoloFade
+                let padDepth: Float = (intensity == .still ? 0.14 : (intensity == .deep ? 0.22 : 0.18))
+                let sheenDepth: Float = (intensity == .still ? 0.05 : (intensity == .deep ? 0.11 : 0.08))
                 let waveL = 0.5 - 0.5 * Float(cos(2.0 * Double.pi * betaAmPhase))
                 let waveR = 0.5 - 0.5 * Float(cos(2.0 * Double.pi * (betaAmPhase + 0.10)))
                 let padNorm = 1.0 / (1.0 - padDepth * 0.5)
@@ -2077,15 +2569,17 @@ private final class FocusRenderState: @unchecked Sendable {
                 betaSheenR = (1.0 - sheenDepth * waveR) * sheenNorm
             }
 
-            if mode == .groove {
+            if activeMode == .groove || activeMode == .velvet || activeMode == .nightDrive || activeMode == .blackCircuit {
                 let kit = drumKit.step(dt: dt, rng: &noiseRNG)
                 let bass = bassGuitar.step(rng: &noiseRNG, sampleRate: sampleRate)
-                // Kick and bass stay mono and dry; tops are softened above ~9 kHz
-                pulseSub = kit.kick + bass * 0.9
+                // Kick and bass stay mono and dry; tops are softened above ~6.2 kHz
+                pulseSub = kit.kick + bass * ((activeMode == .nightDrive || activeMode == .blackCircuit) ? 0.78 : 0.70)
                 percL = drumTopLpL.lowpass(kit.topL)
                 percR = drumTopLpR.lowpass(kit.topR)
-                // ~2 dB of kick ducking on pad, strings and reverb
-                sidechainGain = 1.0 - 0.21 * min(1.0, drumKit.kickEnv * 3.2) * intGrooveScale
+                // Silky kick-driven sidechain pump (~2 dB on Low Sun/Velvet, ~4.5–5.5 dB euphoric pump on Night Drive / Black Circuit!)
+                let pumpDepth: Float = (activeMode == .nightDrive) ? 0.48 : (activeMode == .blackCircuit ? 0.36 : 0.21)
+                let pumpSens: Float  = (activeMode == .nightDrive || activeMode == .blackCircuit) ? 3.8 : 3.2
+                sidechainGain = 1.0 - pumpDepth * min(1.0, drumKit.kickEnv * pumpSens) * intGrooveScale
                 filtPadL *= sidechainGain
                 filtPadR *= sidechainGain
             }
@@ -2094,18 +2588,18 @@ private final class FocusRenderState: @unchecked Sendable {
             // - Rain & Glass and the Rain masking bed now use asynchronous multi-grain StochasticRainField
             //   (zero 18.5s loop seams, -9.5 dB 3.1 kHz ear-canal scoop)
             var rainTexL: Float = 0, rainTexR: Float = 0
-            let wantRainBed = (mode == .rain && maskingBed != .brown) || (maskingBed == .rain)
-            let wantBrownBed = (maskingBed == .brown) || (mode == .still && maskingBed == .off)
+            let wantRainBed = (activeMode == .rain && maskingBed != .brown) || (maskingBed == .rain)
+            let wantBrownBed = (maskingBed == .brown) || (activeMode == .still && maskingBed == .off)
             if wantRainBed {
-                // New: in Rain & Glass the rain was ~30 dB under the instruments; bring it up to a real bed
-                let rainGain: Float = (mode == .rain) ? (SoundCandidate.isOn ? 2.6 : 1.0) : 0.78
+                // Keep Rain & Glass rain genuinely audible & steady even in default mode
+                let rainGain: Float = (activeMode == .rain) ? 1.95 : 0.78
                 if studioRain.isAvailable {
                     let (rL, rR) = courtyardRain.step(
                         elapsedSec: clockSec,
-                        // New: narrower swells, so the rain stays a steady bed
-                        depth01: SoundCandidate.isOn ? 0.28 + 0.12 * spaceBloom : 0.22 + 0.25 * spaceBloom,
+                        // Narrower swells so the rain stays a steady cozy bed
+                        depth01: 0.26 + 0.14 * spaceBloom,
                         return01: 0.0,
-                        breath01: 0.5 + (SoundCandidate.isOn ? 0.12 : 0.25) * sin(clockSec * 0.11),
+                        breath01: 0.5 + 0.15 * sin(clockSec * 0.11),
                         dt: dt,
                         sampleRate: sampleRate,
                         sineTable: bank.sineTable
@@ -2144,56 +2638,78 @@ private final class FocusRenderState: @unchecked Sendable {
                 sampleRate: sampleRate
             )
 
-            var mixL = dryL + wetL * roomWet * sidechainGain * (mode == .pulse ? betaPadGainL : 1.0)
-            var mixR = dryR + wetR * roomWet * sidechainGain * (mode == .pulse ? betaPadGainR : 1.0)
-            if mode == .groove {
-                // Presence shelf (+5 dB above ~1.4 kHz): the keys and kit otherwise sit too dark
+            var mixL = dryL + wetL * roomWet * sidechainGain * (activeMode == .pulse ? betaPadGainL : 1.0)
+            var mixR = dryR + wetR * roomWet * sidechainGain * (activeMode == .pulse ? betaPadGainR : 1.0)
+            if activeMode == .groove || activeMode == .velvet || activeMode == .nightDrive || activeMode == .blackCircuit {
+                // Balanced groove EQ: gentle +3.5 dB Rhodes/kit clarity above 1.4 kHz and -2.5 dB de-mud at 260 Hz
                 if groovePresenceRate != sampleRate {
                     groovePresenceRate = sampleRate
-                    groovePresenceL = .shelf(1400, gainDB: 5.0, high: true, sampleRate: sampleRate)
-                    groovePresenceR = .shelf(1400, gainDB: 5.0, high: true, sampleRate: sampleRate)
-                    grooveMudL = .peaking(280, gainDB: -2.5, q: 0.9, sampleRate: sampleRate)
-                    grooveMudR = .peaking(280, gainDB: -2.5, q: 0.9, sampleRate: sampleRate)
+                    groovePresenceL = .shelf(1400, gainDB: 3.5, high: true, sampleRate: sampleRate)
+                    groovePresenceR = .shelf(1400, gainDB: 3.5, high: true, sampleRate: sampleRate)
+                    grooveMudL = .peaking(260, gainDB: -2.5, q: 0.9, sampleRate: sampleRate)
+                    grooveMudR = .peaking(260, gainDB: -2.5, q: 0.9, sampleRate: sampleRate)
                 }
-                // ...and a broad dip at 280 Hz where the keys and bass pile up
                 mixL = grooveMudL.process(groovePresenceL.process(mixL))
                 mixR = grooveMudR.process(groovePresenceR.process(mixR))
             }
             if isSatieWorld {
                 // The upright piano samples were recorded very softly and sound dark; lift the presence so
-                // Satie's melody sings (+6 dB above ~1.8 kHz)
+                // Satie's melody sings (+6 dB above ~1.8 kHz) and gently de-mud low-mids on Loops
                 if satiePresenceRate != sampleRate {
                     satiePresenceRate = sampleRate
                     satiePresenceL = .shelf(1800, gainDB: 6.0, high: true, sampleRate: sampleRate)
                     satiePresenceR = .shelf(1800, gainDB: 6.0, high: true, sampleRate: sampleRate)
                 }
-                mixL = satiePresenceL.process(mixL)
-                mixR = satiePresenceR.process(mixR)
+                if chamberEqRate != sampleRate {
+                    chamberEqRate = sampleRate
+                    chamberMudL = .peaking(240, gainDB: -2.2, q: 0.85, sampleRate: sampleRate)
+                    chamberMudR = .peaking(240, gainDB: -2.2, q: 0.85, sampleRate: sampleRate)
+                    chamberPresenceL = .shelf(2200, gainDB: 2.8, high: true, sampleRate: sampleRate)
+                    chamberPresenceR = .shelf(2200, gainDB: 2.8, high: true, sampleRate: sampleRate)
+                }
+                mixL = satiePresenceL.process(activeMode == .loops ? chamberMudL.process(mixL) : mixL)
+                mixR = satiePresenceR.process(activeMode == .loops ? chamberMudR.process(mixR) : mixR)
+            } else if activeMode == .focus || activeMode == .lateLight || activeMode == .creek || activeMode == .mossGarden || activeMode == .soirDete || activeMode == .drift || activeMode == .rain || activeMode == .still {
+                // Studio chamber clarity: gentle -2.2 dB de-mud dip at 240 Hz + silky +2.8 dB air lift above 2.2 kHz
+                if chamberEqRate != sampleRate {
+                    chamberEqRate = sampleRate
+                    chamberMudL = .peaking(240, gainDB: -2.2, q: 0.85, sampleRate: sampleRate)
+                    chamberMudR = .peaking(240, gainDB: -2.2, q: 0.85, sampleRate: sampleRate)
+                    chamberPresenceL = .shelf(2200, gainDB: 2.8, high: true, sampleRate: sampleRate)
+                    chamberPresenceR = .shelf(2200, gainDB: 2.8, high: true, sampleRate: sampleRate)
+                }
+                mixL = chamberPresenceL.process(chamberMudL.process(mixL))
+                mixR = chamberPresenceR.process(chamberMudR.process(mixR))
             }
 
             // 6. Audiophile Master Bus (24dB/oct Elliptical Sub-Monoizer + M/S Air + Tube Polish + RMS Optical Glue + Lookahead Limiter)
             // Mode-matched gain calibration (~ -18.5 to -16.0 dBFS RMS across all 4 modes at 75% volume)
             let modeMakeup: Float
-            switch mode {
+            switch activeMode {
             case .focus: modeMakeup = 2.80
+            case .creek: modeMakeup = 2.25
+            case .mossGarden: modeMakeup = 3.25
             case .lateLight: modeMakeup = 2.80
-            case .soirDete: modeMakeup = 3.40
+            case .soirDete: modeMakeup = 5.85
             case .pulse: modeMakeup = 4.55
-            case .rain:  modeMakeup = SoundCandidate.isOn ? 6.07 : 7.49
-            case .drift: modeMakeup = 6.06
-            case .groove: modeMakeup = 1.9
-            case .loops: modeMakeup = 5.3
+            case .nightDrive: modeMakeup = 2.45
+            case .blackCircuit: modeMakeup = 2.65
+            case .rain:  modeMakeup = 6.45
+            case .drift: modeMakeup = 7.35
+            case .groove: modeMakeup = 1.98
+            case .velvet: modeMakeup = 2.65
+            case .loops: modeMakeup = 5.55
             case .furniture, .gymnopedies, .gnossiennes, .sarabandes: modeMakeup = 3.8
             case .debussy: modeMakeup = 3.27
             case .faure: modeMakeup = 3.53
             case .scriabin: modeMakeup = 3.13
-            case .still: modeMakeup = 7.61
+            case .still: modeMakeup = 9.80
             case .dive:  modeMakeup = 6.3
             }
             var (finalL, finalR) = masterBus.process(
                 mixL, mixR,
                 airCeilingHz: airCeilingHz,
-                stereoWidthBoost: (mode == .drift || mode == .still) ? 0.15 : ((mode == .pulse || mode == .groove) ? 0.24 : 0.11),
+                stereoWidthBoost: (activeMode == .drift || activeMode == .still) ? 0.15 : ((activeMode == .pulse || activeMode == .nightDrive || activeMode == .blackCircuit || activeMode == .groove || activeMode == .velvet) ? 0.24 : 0.11),
                 outputGain: modeMakeup * masterEnv * smoothVol * arcGainScale,
                 sampleRate: sampleRate
             )

@@ -27,6 +27,7 @@
 		0FB32FB3169D4AFB9DD8BF53 /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99D7F0DD8AEB2D15C2A63885 /* Log.swift */; };
 		104149677B130DC0463F7F2E /* HarmonicFactorOracle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C62579D60BAAB6B4EFCB6FBD /* HarmonicFactorOracle.swift */; };
 		1105963129D6B8BA312D5A86 /* SystemOutputMute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAC394FB658764287AB8D2AD /* SystemOutputMute.swift */; };
+		113E08A05E8CFBCE9D26B3D4 /* VelvetScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41AF3485E93BEA28E7037055 /* VelvetScore.swift */; };
 		11E28241BB9E3B77A6F9DA25 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 71A2B62B6AD05A4D5D72E2F1 /* Localizable.strings */; };
 		12AE3FF2CA8CA5FE04970097 /* MediaPlayer.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BAB00A878553F903199C632D /* MediaPlayer.framework */; };
 		1475188A488C4E885C0F0CBD /* NowPlayingBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8880E9DB01723F8D1CF71269 /* NowPlayingBridge.swift */; };
@@ -38,11 +39,11 @@
 		1A26D971E5BF9E8B8C9BBA1D /* SatieRepertoireData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53A25F054B868D77FDCDA52A /* SatieRepertoireData.swift */; };
 		1AD75B7B4033917B3D966DE8 /* SatieWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 30D6FD623C0687CC01693139 /* SatieWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1B28437D80E1A0D580D05BB0 /* StudioSampleBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3E006F291E4706B32DAC704 /* StudioSampleBank.swift */; };
-		1B7E6C2C83AE1783170B8F75 /* SoundCandidate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF28D477563A1CBA12791952 /* SoundCandidate.swift */; };
 		1BC72380A91F4124CFD78781 /* MediaPlayer.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BAB00A878553F903199C632D /* MediaPlayer.framework */; };
 		1BFDFD6A089766257AE21637 /* SatieVisionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE1F2808DE89A21ADA0CEEA3 /* SatieVisionApp.swift */; };
 		1CE7FB9B3C057BA28673D8E7 /* HRVResonanceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C74EED44BDF3E6BFCC048C56 /* HRVResonanceController.swift */; };
 		1D41449803EE15E2F5776E96 /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 81FA047C9BB90CDE3BCB41AA /* AppKit.framework */; };
+		1E37593040F9A77B0B843510 /* SoirDeteScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0709E1E94BA062C0EA8DCCA5 /* SoirDeteScore.swift */; };
 		1E4195C5E3C6F0FCE3478983 /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F5D882EC9A4BE1238C636561 /* HealthKit.framework */; };
 		1E7B6A2E044AFC90E8E4133F /* NowPlayingBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8880E9DB01723F8D1CF71269 /* NowPlayingBridge.swift */; };
 		1FC04F39F2389D296734D9D3 /* BlueNoise64.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1129A70CC12ED837F0058059 /* BlueNoise64.swift */; };
@@ -60,6 +61,7 @@
 		2C9C92A5E36B516F21A8B96E /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FAE4363C458D97FB616C5E7D /* AppIntents.framework */; };
 		2D61049F8AEDAD4708EAE410 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 5BC0F50041072BA8E97BAEFE /* InfoPlist.strings */; };
 		2D83E5851DF7227FF04BB883 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 629495FE49834D6D71731C80 /* SwiftUI.framework */; };
+		2DEA555FCAD76C21B6F759F9 /* PulseSuiteScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66E25889D97A1225DBDB19C0 /* PulseSuiteScore.swift */; };
 		2E3AE4798A666582E1EEE326 /* GlobalHotKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 399F9D5D17214E97E233F23E /* GlobalHotKeys.swift */; };
 		308FB4B90E6446ABA571A8ED /* SatieLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 608936DEA3254AC2054CECC8 /* SatieLanguage.swift */; };
 		319B7FE56296E16DF98B2F82 /* SatieL10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70131DB0063D98F949E97F24 /* SatieL10n.swift */; };
@@ -70,7 +72,6 @@
 		361756963F28B602B8259B42 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2081B71872082F0D71876F09 /* SettingsStore.swift */; };
 		37569F8E76C006D33EBF2C4D /* GrooveInstruments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52412A268A8E494D463140CB /* GrooveInstruments.swift */; };
 		37877166FFA2E3CD064AAF2D /* DSPPrimitives.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97835604CF2371330F57FCF8 /* DSPPrimitives.swift */; };
-		38BC012AD801A33FF1A66C28 /* SoundCandidate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF28D477563A1CBA12791952 /* SoundCandidate.swift */; };
 		39D848C2D3F191D1B2107DF0 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9A33A2C51CABCFB6BEF4E27F /* Metal.framework */; };
 		3AA0571285D968694038B28B /* SoundscapeGlyphs.swift in Sources */ = {isa = PBXBuildFile; fileRef = C59C66190E52376DA2CF8F48 /* SoundscapeGlyphs.swift */; };
 		3B30ABAC3BC7F7169B9FC9AE /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 501143801EBA23F5838A7E3D /* AppShortcuts.strings */; };
@@ -105,7 +106,6 @@
 		59C43D5FC24773E0BDD29662 /* AcousticDSP.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28203EBA3E3674D8B8D6BFCF /* AcousticDSP.swift */; };
 		5A90F0D60A6CE0E24A435204 /* SatieHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F18FA34997337CDF5AAEB8E /* SatieHandoff.swift */; };
 		5F7481F0B61E82761EE0A4F2 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00BEA76C32250875AAF7523A /* WidgetKit.framework */; };
-		61792BE107C5C8DE9E7A6B3E /* SoundCandidate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF28D477563A1CBA12791952 /* SoundCandidate.swift */; };
 		61B6462273099D4E518EE6AD /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00D042F2C3F30E94ECF157F5 /* AVFoundation.framework */; };
 		633CD7A5B44E799A66077676 /* DeepMeditationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BAAE580701A189444B0BECF /* DeepMeditationEngine.swift */; };
 		64AAA322F4E78ABBAB024C8E /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00D042F2C3F30E94ECF157F5 /* AVFoundation.framework */; };
@@ -114,12 +114,14 @@
 		68574DF0831C27E43996B5A9 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2081B71872082F0D71876F09 /* SettingsStore.swift */; };
 		68D9C35726D717C62E164C91 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2081B71872082F0D71876F09 /* SettingsStore.swift */; };
 		6913BE08746C7B2D8344EF07 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9A33A2C51CABCFB6BEF4E27F /* Metal.framework */; };
+		6A23EF03366D076BE5401BED /* GreenSuiteScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D55CDAC8860FC192E1451823 /* GreenSuiteScore.swift */; };
 		6AE7D4530A0D031D283EAC69 /* SatieLiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3696F32DCB8894D577FB32DE /* SatieLiveActivityAttributes.swift */; };
 		6B77171F986893C451C764DF /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E54F49B63B355BED408C30E8 /* QuartzCore.framework */; };
 		6BCC890D383A4C365C2D578D /* SystemOutputMute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAC394FB658764287AB8D2AD /* SystemOutputMute.swift */; };
 		6C2A115B406C284E20140A3B /* AVKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3EDC67035BD454BB902EEE81 /* AVKit.framework */; };
 		6C6FC10F0F6FBB01296337B7 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C09B2662313A4B98C2FDB60B /* AudioToolbox.framework */; };
 		6CFABD9C631E46077F82AB59 /* SatieScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9F0E70D2C1A26D3B9E6EF9D /* SatieScore.swift */; };
+		6E2662FAC51D3445BEB03F2E /* PulseSuiteScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66E25889D97A1225DBDB19C0 /* PulseSuiteScore.swift */; };
 		6EFF1E59AB6A36C0A5D0567A /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 501143801EBA23F5838A7E3D /* AppShortcuts.strings */; };
 		6F132D5EDC40C3C1B920EE58 /* SatieAppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A50B6185739CEC5D87D662EC /* SatieAppIntents.swift */; };
 		70469D2524BE7BBFC27FEE9B /* LowSunScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E97BC08A968466E6385E2023 /* LowSunScore.swift */; };
@@ -143,11 +145,12 @@
 		85269D8A0357038C638C293F /* ModularAlchemy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40CC447EB9A17B2B2E70A325 /* ModularAlchemy.swift */; };
 		8563DEE8795CFAEB86B239F5 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 07ABB3440DE0092F8D5289CC /* UIKit.framework */; };
 		85B415D7248165AA745467F5 /* SatieiOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AE56AA95B7F634CF67EE7D0 /* SatieiOSApp.swift */; };
-		86C8C057AAAD4CBE72F6CA73 /* SoundCandidate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF28D477563A1CBA12791952 /* SoundCandidate.swift */; };
 		86EACB981EA9A68DD4B08582 /* Accelerate.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 21174110F87B50E245729D03 /* Accelerate.framework */; };
 		897F2844FA9CD7B81E9B73B1 /* libAcousticCoreVision.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7F4B6DD8C3A696F90ACD1DA8 /* libAcousticCoreVision.a */; };
 		898ED33F6537DFC8C50EBC32 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 00D042F2C3F30E94ECF157F5 /* AVFoundation.framework */; };
+		89F83EA56C877061494FC74B /* PulseSuiteScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66E25889D97A1225DBDB19C0 /* PulseSuiteScore.swift */; };
 		8A003DC4EB49CEE54AE76A19 /* LowSunScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E97BC08A968466E6385E2023 /* LowSunScore.swift */; };
+		8A8209EC5B8CFD92B5751B08 /* GreenSuiteScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D55CDAC8860FC192E1451823 /* GreenSuiteScore.swift */; };
 		8AF02306C92BCFB85C2F921F /* StudioLifecycleMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9BEE7BA98A1F7854BC616FB /* StudioLifecycleMachine.swift */; };
 		8B053BBAC23AC6368F9A79EB /* Assets-iOS.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A2A490AF6FFA4F5D06E03972 /* Assets-iOS.xcassets */; };
 		90C08ECE0D10603637885662 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 71A2B62B6AD05A4D5D72E2F1 /* Localizable.strings */; };
@@ -171,6 +174,7 @@
 		A33671CE9BC09B2975645162 /* GlobalHotKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 399F9D5D17214E97E233F23E /* GlobalHotKeys.swift */; };
 		A583A54C4CC4ECF45FCF7C63 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B088A28104E37FB1C43B26EA /* StoreKit.framework */; };
 		A6A8C039392338FBB5C50E31 /* RingBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A19E78A66174C598734FA64 /* RingBuffer.swift */; };
+		A7A2B2ECD8871EFDD5E9020A /* SoirDeteScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0709E1E94BA062C0EA8DCCA5 /* SoirDeteScore.swift */; };
 		A8209688E9AFD1D17FCB9226 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 501143801EBA23F5838A7E3D /* AppShortcuts.strings */; };
 		AA7FE4D82A65EBC4EFA1D3DD /* SatieLoops.swift in Sources */ = {isa = PBXBuildFile; fileRef = 848BE20B596B751440A3F8D8 /* SatieLoops.swift */; };
 		AAA336885D65C127D0AAAE6C /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 5BC0F50041072BA8E97BAEFE /* InfoPlist.strings */; };
@@ -185,19 +189,23 @@
 		B46E574CA0728CD68847EB01 /* SatieLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 608936DEA3254AC2054CECC8 /* SatieLanguage.swift */; };
 		B5309E3D305D483D57F8ADE3 /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 72EC84C2CB6EADBE4C0A7780 /* ServiceManagement.framework */; };
 		B5345B1604C1C6FF4D4B0ADF /* LowSunScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E97BC08A968466E6385E2023 /* LowSunScore.swift */; };
+		B59317A8A537389265AEEB98 /* GreenSuiteScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D55CDAC8860FC192E1451823 /* GreenSuiteScore.swift */; };
 		B623F6BD4CE9343C7355179C /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 629495FE49834D6D71731C80 /* SwiftUI.framework */; };
 		B6766E9D227EE92C9388CB33 /* ModularAlchemy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40CC447EB9A17B2B2E70A325 /* ModularAlchemy.swift */; };
 		B7CF0586921C9EE3E0682161 /* SatieRepertoire.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0DF35678932C61C047CE17 /* SatieRepertoire.swift */; };
 		B832B1D7789EB4370CEBC85D /* FocusSoundEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4FA21DBE3D9F0F3D9E6307C /* FocusSoundEngine.swift */; };
 		B89B065AF726B4CC73C9ADFF /* Samples in Resources */ = {isa = PBXBuildFile; fileRef = 207AD2FDDD6C7BB0B3E43E70 /* Samples */; };
 		B8D6005C7A6AF94A08A28718 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 71A2B62B6AD05A4D5D72E2F1 /* Localizable.strings */; };
+		BBA6D2037789446752E1723E /* SoirDeteScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0709E1E94BA062C0EA8DCCA5 /* SoirDeteScore.swift */; };
 		BBF4879AB72201A4EE5BDA5B /* HRVResonanceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C74EED44BDF3E6BFCC048C56 /* HRVResonanceController.swift */; };
 		BD610A83FD38B644F9F19AE0 /* RingBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A19E78A66174C598734FA64 /* RingBuffer.swift */; };
 		C0B58F408CC04DFB3E98A79A /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E54F49B63B355BED408C30E8 /* QuartzCore.framework */; };
 		C0DF518BE94C5C28027ADBBB /* LowSunScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E97BC08A968466E6385E2023 /* LowSunScore.swift */; };
+		C0FE18A1A9A561D7053D30EF /* GreenSuiteScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = D55CDAC8860FC192E1451823 /* GreenSuiteScore.swift */; };
 		C1634E9C78BAF524C96402AB /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FAE4363C458D97FB616C5E7D /* AppIntents.framework */; };
 		C27B8AB861B5A50A67E7AA49 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 5BC0F50041072BA8E97BAEFE /* InfoPlist.strings */; };
 		C488B2DFAFA75BA649EB8376 /* StudioLifecycleMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9BEE7BA98A1F7854BC616FB /* StudioLifecycleMachine.swift */; };
+		C4D700546100759DD8CEA6F9 /* PulseSuiteScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66E25889D97A1225DBDB19C0 /* PulseSuiteScore.swift */; };
 		C4F420D28FD4848C2137D557 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2E99D8026CE501ABDECE5557 /* IOKit.framework */; };
 		C5567BC0BA6D6DB2F806F553 /* SatieHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F18FA34997337CDF5AAEB8E /* SatieHandoff.swift */; };
 		C649FA911EE9CECF88B59984 /* WatchConnectivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5F772CBA73D9F9B09CE098B0 /* WatchConnectivity.framework */; };
@@ -235,6 +243,9 @@
 		E72EEC7EDBE6345A4319AD03 /* PhysicalInstruments.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36E1A9803E13EA8DAD1C9C2 /* PhysicalInstruments.swift */; };
 		E79CD6D5A6BE472DFEC7D1EB /* MenuBarPositioner.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECF78C003BD8651395C98184 /* MenuBarPositioner.swift */; };
 		E7E83BA8BD46A308891F2DD8 /* libAcousticCoreTV.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 552D75C3516D06F467950E1E /* libAcousticCoreTV.a */; };
+		E83ED4C8F8D309CD279AB3E4 /* VelvetScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41AF3485E93BEA28E7037055 /* VelvetScore.swift */; };
+		E84DC2F559484730FE6F8EB6 /* VelvetScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41AF3485E93BEA28E7037055 /* VelvetScore.swift */; };
+		E915F19910FAA059BF132172 /* SoirDeteScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0709E1E94BA062C0EA8DCCA5 /* SoirDeteScore.swift */; };
 		EB210C95207470809ED22DB7 /* SatieLoops.swift in Sources */ = {isa = PBXBuildFile; fileRef = 848BE20B596B751440A3F8D8 /* SatieLoops.swift */; };
 		EBB3F8584D0AACDB004DC2C6 /* SatieLiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3696F32DCB8894D577FB32DE /* SatieLiveActivityAttributes.swift */; };
 		EBEC9B13757FD723B219C7D5 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB5933F23D9460CA7B96DC9B /* AppState.swift */; };
@@ -259,6 +270,7 @@
 		F7E9D0F1215B0549CFE3E09F /* FocusSoundEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4FA21DBE3D9F0F3D9E6307C /* FocusSoundEngine.swift */; };
 		F90F2D4CCD80C17688044103 /* SatieWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE4EC741486CA48BAB308ED7 /* SatieWidgetsBundle.swift */; };
 		F993193113C1112855749FFD /* Accelerate.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 21174110F87B50E245729D03 /* Accelerate.framework */; };
+		FB837B7BC52C90097D4EF38D /* VelvetScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41AF3485E93BEA28E7037055 /* VelvetScore.swift */; };
 		FDA685DD1BA7EA75324E6984 /* SatieTVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF66A841834B616F29CA24E0 /* SatieTVApp.swift */; };
 /* End PBXBuildFile section */
 
@@ -327,6 +339,7 @@
 		010F6155883467D0E08D6A47 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		0333BA3ED9C772EC44D4F50C /* libAcousticCore.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libAcousticCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		03AF8D0455D51E0CA9694CAB /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		0709E1E94BA062C0EA8DCCA5 /* SoirDeteScore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoirDeteScore.swift; sourceTree = "<group>"; };
 		07ABB3440DE0092F8D5289CC /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
 		0D759DA4FABD4F21280344B9 /* SatieVision.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SatieVision.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0E4D4BB0650D880DDC5E5514 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
@@ -355,6 +368,7 @@
 		3F18FA34997337CDF5AAEB8E /* SatieHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatieHandoff.swift; sourceTree = "<group>"; };
 		405EF5203A09F5E86431B0F1 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 		40CC447EB9A17B2B2E70A325 /* ModularAlchemy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModularAlchemy.swift; sourceTree = "<group>"; };
+		41AF3485E93BEA28E7037055 /* VelvetScore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VelvetScore.swift; sourceTree = "<group>"; };
 		440ED3310416F607260F337C /* MetalKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MetalKit.framework; path = System/Library/Frameworks/MetalKit.framework; sourceTree = SDKROOT; };
 		47505F9072573CD3569E517B /* SatieWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SatieWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4BAAE580701A189444B0BECF /* DeepMeditationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepMeditationEngine.swift; sourceTree = "<group>"; };
@@ -367,6 +381,7 @@
 		602EB20DCB48E0B90610AF70 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		608936DEA3254AC2054CECC8 /* SatieLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatieLanguage.swift; sourceTree = "<group>"; };
 		629495FE49834D6D71731C80 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		66E25889D97A1225DBDB19C0 /* PulseSuiteScore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseSuiteScore.swift; sourceTree = "<group>"; };
 		6A87B164806DA379DCAB09F5 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		70131DB0063D98F949E97F24 /* SatieL10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatieL10n.swift; sourceTree = "<group>"; };
 		72EC84C2CB6EADBE4C0A7780 /* ServiceManagement.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ServiceManagement.framework; path = System/Library/Frameworks/ServiceManagement.framework; sourceTree = SDKROOT; };
@@ -415,6 +430,7 @@
 		CC2D7570FAF75051B97363F1 /* SatieiOSRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatieiOSRootView.swift; sourceTree = "<group>"; };
 		CC497A2AF3C2921B429F0548 /* SchematicOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchematicOverlayView.swift; sourceTree = "<group>"; };
 		D3FBF69E89938FDEEECD64A8 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		D55CDAC8860FC192E1451823 /* GreenSuiteScore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GreenSuiteScore.swift; sourceTree = "<group>"; };
 		D9F0E70D2C1A26D3B9E6EF9D /* SatieScore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatieScore.swift; sourceTree = "<group>"; };
 		DF66A841834B616F29CA24E0 /* SatieTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatieTVApp.swift; sourceTree = "<group>"; };
 		DFF0CFC2804B8A275E4867CF /* SatieiOSState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatieiOSState.swift; sourceTree = "<group>"; };
@@ -433,7 +449,6 @@
 		FB5933F23D9460CA7B96DC9B /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		FBCCCD147CC30BF8F17347AA /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		FD1A9FED4969FF438D8D2860 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
-		FF28D477563A1CBA12791952 /* SoundCandidate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundCandidate.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -762,21 +777,24 @@
 				4BAAE580701A189444B0BECF /* DeepMeditationEngine.swift */,
 				97835604CF2371330F57FCF8 /* DSPPrimitives.swift */,
 				C4FA21DBE3D9F0F3D9E6307C /* FocusSoundEngine.swift */,
+				D55CDAC8860FC192E1451823 /* GreenSuiteScore.swift */,
 				52412A268A8E494D463140CB /* GrooveInstruments.swift */,
 				C62579D60BAAB6B4EFCB6FBD /* HarmonicFactorOracle.swift */,
 				C74EED44BDF3E6BFCC048C56 /* HRVResonanceController.swift */,
 				E97BC08A968466E6385E2023 /* LowSunScore.swift */,
 				40CC447EB9A17B2B2E70A325 /* ModularAlchemy.swift */,
 				C36E1A9803E13EA8DAD1C9C2 /* PhysicalInstruments.swift */,
+				66E25889D97A1225DBDB19C0 /* PulseSuiteScore.swift */,
 				7A19E78A66174C598734FA64 /* RingBuffer.swift */,
 				608936DEA3254AC2054CECC8 /* SatieLanguage.swift */,
 				848BE20B596B751440A3F8D8 /* SatieLoops.swift */,
 				AA0DF35678932C61C047CE17 /* SatieRepertoire.swift */,
 				53A25F054B868D77FDCDA52A /* SatieRepertoireData.swift */,
 				D9F0E70D2C1A26D3B9E6EF9D /* SatieScore.swift */,
-				FF28D477563A1CBA12791952 /* SoundCandidate.swift */,
+				0709E1E94BA062C0EA8DCCA5 /* SoirDeteScore.swift */,
 				F3E006F291E4706B32DAC704 /* StudioSampleBank.swift */,
 				CAC394FB658764287AB8D2AD /* SystemOutputMute.swift */,
+				41AF3485E93BEA28E7037055 /* VelvetScore.swift */,
 			);
 			path = Audio;
 			sourceTree = "<group>";
@@ -831,7 +849,7 @@
 			path = Renderer;
 			sourceTree = "<group>";
 		};
-		"TEMP_23348E8A-FE5C-4086-A2BE-D9912BDFDA59" /* Resources */ = {
+		"TEMP_8AF10376-4ACF-452F-884F-F6109F5F8479" /* Resources */ = {
 			isa = PBXGroup;
 			children = (
 			);
@@ -1258,6 +1276,7 @@
 				D93B9DDB8D481A116962FDBA /* DeepMeditationEngine.swift in Sources */,
 				ED6D81940E85BF1372B5DD0A /* FocusSoundEngine.swift in Sources */,
 				2E3AE4798A666582E1EEE326 /* GlobalHotKeys.swift in Sources */,
+				8A8209EC5B8CFD92B5751B08 /* GreenSuiteScore.swift in Sources */,
 				A13524D2F9C1790D1A98A465 /* GrooveInstruments.swift in Sources */,
 				1CE7FB9B3C057BA28673D8E7 /* HRVResonanceController.swift in Sources */,
 				104149677B130DC0463F7F2E /* HarmonicFactorOracle.swift in Sources */,
@@ -1267,6 +1286,7 @@
 				ED3149DB4BDBE6D2185C10D6 /* ModularAlchemy.swift in Sources */,
 				1E7B6A2E044AFC90E8E4133F /* NowPlayingBridge.swift in Sources */,
 				DC62F69E36A9F79F6D343094 /* PhysicalInstruments.swift in Sources */,
+				89F83EA56C877061494FC74B /* PulseSuiteScore.swift in Sources */,
 				A6A8C039392338FBB5C50E31 /* RingBuffer.swift in Sources */,
 				5A90F0D60A6CE0E24A435204 /* SatieHandoff.swift in Sources */,
 				03D6E6B2483E1F81217E715F /* SatieL10n.swift in Sources */,
@@ -1277,10 +1297,11 @@
 				C930D661F6F4809EF811A102 /* SatieRepertoireData.swift in Sources */,
 				49F30A0595CBC1046F357205 /* SatieScore.swift in Sources */,
 				9868CC73A7A45ECEED79DEB2 /* SettingsStore.swift in Sources */,
-				38BC012AD801A33FF1A66C28 /* SoundCandidate.swift in Sources */,
+				1E37593040F9A77B0B843510 /* SoirDeteScore.swift in Sources */,
 				786F0F0221D310BA3EDA86F3 /* StudioLifecycleMachine.swift in Sources */,
 				1B28437D80E1A0D580D05BB0 /* StudioSampleBank.swift in Sources */,
 				1105963129D6B8BA312D5A86 /* SystemOutputMute.swift in Sources */,
+				113E08A05E8CFBCE9D26B3D4 /* VelvetScore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1302,6 +1323,7 @@
 				633CD7A5B44E799A66077676 /* DeepMeditationEngine.swift in Sources */,
 				B832B1D7789EB4370CEBC85D /* FocusSoundEngine.swift in Sources */,
 				CE5AA71BE36C2A6F23FDC897 /* GlobalHotKeys.swift in Sources */,
+				B59317A8A537389265AEEB98 /* GreenSuiteScore.swift in Sources */,
 				7792A4A33AFDDDCE7482FD6B /* GrooveInstruments.swift in Sources */,
 				BBF4879AB72201A4EE5BDA5B /* HRVResonanceController.swift in Sources */,
 				A149D0FBA086A4F7E51850FC /* HarmonicFactorOracle.swift in Sources */,
@@ -1311,6 +1333,7 @@
 				7DB0EFD0A5D9BC872E7B7F65 /* ModularAlchemy.swift in Sources */,
 				98BE43CBA4E938FAE33764A7 /* NowPlayingBridge.swift in Sources */,
 				41A29C56C498E36D78AC94B6 /* PhysicalInstruments.swift in Sources */,
+				C4D700546100759DD8CEA6F9 /* PulseSuiteScore.swift in Sources */,
 				EEF3F07C256B483950958CEE /* RingBuffer.swift in Sources */,
 				C5567BC0BA6D6DB2F806F553 /* SatieHandoff.swift in Sources */,
 				5509CB8BAB9C2B95BF908EA3 /* SatieL10n.swift in Sources */,
@@ -1321,10 +1344,11 @@
 				B43A3FD9DFD2EF07CDB5728F /* SatieRepertoireData.swift in Sources */,
 				6CFABD9C631E46077F82AB59 /* SatieScore.swift in Sources */,
 				68D9C35726D717C62E164C91 /* SettingsStore.swift in Sources */,
-				61792BE107C5C8DE9E7A6B3E /* SoundCandidate.swift in Sources */,
+				BBA6D2037789446752E1723E /* SoirDeteScore.swift in Sources */,
 				454ADC39A50699D0369047CE /* StudioLifecycleMachine.swift in Sources */,
 				2A0B004B78831AEF67329237 /* StudioSampleBank.swift in Sources */,
 				D0E7B6421C2A5F4121B2A217 /* SystemOutputMute.swift in Sources */,
+				E84DC2F559484730FE6F8EB6 /* VelvetScore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1367,6 +1391,7 @@
 				4DC6CAF3ABA7E263D95151F7 /* DeepMeditationEngine.swift in Sources */,
 				082699013F74504DC81EF9FA /* FocusSoundEngine.swift in Sources */,
 				074A3E10A6E0DF5FAE439508 /* GlobalHotKeys.swift in Sources */,
+				6A23EF03366D076BE5401BED /* GreenSuiteScore.swift in Sources */,
 				0AE36DC377F84153255FD488 /* GrooveInstruments.swift in Sources */,
 				46DE0ED3D4254C4BED2204AB /* HRVResonanceController.swift in Sources */,
 				785168A5AAD12BF55B6AC5FB /* HarmonicFactorOracle.swift in Sources */,
@@ -1376,6 +1401,7 @@
 				B6766E9D227EE92C9388CB33 /* ModularAlchemy.swift in Sources */,
 				1475188A488C4E885C0F0CBD /* NowPlayingBridge.swift in Sources */,
 				E72EEC7EDBE6345A4319AD03 /* PhysicalInstruments.swift in Sources */,
+				6E2662FAC51D3445BEB03F2E /* PulseSuiteScore.swift in Sources */,
 				BD610A83FD38B644F9F19AE0 /* RingBuffer.swift in Sources */,
 				0296673A9B9A8BFFBA6CE6BF /* SatieHandoff.swift in Sources */,
 				34CD5C08899FB62C4B1EAE27 /* SatieL10n.swift in Sources */,
@@ -1386,10 +1412,11 @@
 				1A26D971E5BF9E8B8C9BBA1D /* SatieRepertoireData.swift in Sources */,
 				27BCD328DD52D5B82E249404 /* SatieScore.swift in Sources */,
 				361756963F28B602B8259B42 /* SettingsStore.swift in Sources */,
-				86C8C057AAAD4CBE72F6CA73 /* SoundCandidate.swift in Sources */,
+				E915F19910FAA059BF132172 /* SoirDeteScore.swift in Sources */,
 				C488B2DFAFA75BA649EB8376 /* StudioLifecycleMachine.swift in Sources */,
 				CA0AF107BB4C5EA9A236C486 /* StudioSampleBank.swift in Sources */,
 				6BCC890D383A4C365C2D578D /* SystemOutputMute.swift in Sources */,
+				FB837B7BC52C90097D4EF38D /* VelvetScore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1412,6 +1439,7 @@
 				F3DECC5069DBA21C852C461B /* DeepMeditationEngine.swift in Sources */,
 				F7E9D0F1215B0549CFE3E09F /* FocusSoundEngine.swift in Sources */,
 				A33671CE9BC09B2975645162 /* GlobalHotKeys.swift in Sources */,
+				C0FE18A1A9A561D7053D30EF /* GreenSuiteScore.swift in Sources */,
 				37569F8E76C006D33EBF2C4D /* GrooveInstruments.swift in Sources */,
 				06B0FF9A6EA299956E1A842F /* HRVResonanceController.swift in Sources */,
 				24EF081CCFC664866AA5C3AC /* HarmonicFactorOracle.swift in Sources */,
@@ -1421,6 +1449,7 @@
 				85269D8A0357038C638C293F /* ModularAlchemy.swift in Sources */,
 				79EDE79CED644678A5474F13 /* NowPlayingBridge.swift in Sources */,
 				238C416FDE155A3549AFB7E3 /* PhysicalInstruments.swift in Sources */,
+				2DEA555FCAD76C21B6F759F9 /* PulseSuiteScore.swift in Sources */,
 				09B4FDDDF92F85648245D900 /* RingBuffer.swift in Sources */,
 				97DF859D62688C275FDF6332 /* SatieHandoff.swift in Sources */,
 				319B7FE56296E16DF98B2F82 /* SatieL10n.swift in Sources */,
@@ -1431,10 +1460,11 @@
 				79DC02CDC8D93F1046EC73E9 /* SatieRepertoireData.swift in Sources */,
 				CC1BD19E8983F1BF4E2DD82B /* SatieScore.swift in Sources */,
 				68574DF0831C27E43996B5A9 /* SettingsStore.swift in Sources */,
-				1B7E6C2C83AE1783170B8F75 /* SoundCandidate.swift in Sources */,
+				A7A2B2ECD8871EFDD5E9020A /* SoirDeteScore.swift in Sources */,
 				8AF02306C92BCFB85C2F921F /* StudioLifecycleMachine.swift in Sources */,
 				4D3474787549430442507833 /* StudioSampleBank.swift in Sources */,
 				94E755E513F860E7C4AAEC8F /* SystemOutputMute.swift in Sources */,
+				E83ED4C8F8D309CD279AB3E4 /* VelvetScore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

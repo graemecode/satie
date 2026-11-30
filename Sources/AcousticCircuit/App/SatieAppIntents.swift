@@ -12,17 +12,19 @@ enum SoundscapeAppEnum: String, AppEnum, CaseIterable, Sendable {
     case dive
     case drift
     case groove
+    case velvet
 
     static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Soundscape")
 
     static let caseDisplayRepresentations: [SoundscapeAppEnum: DisplayRepresentation] = [
-        .focus: DisplayRepresentation(title: "Soft Light", subtitle: "Deep work · felt piano & vibe"),
-        .pulse: DisplayRepresentation(title: "Kinetic Pulse", subtitle: "Flow momentum · silky analog"),
-        .rain:  DisplayRepresentation(title: "Rain & Glass", subtitle: "Kyoto rain · singing glass"),
+        .focus: DisplayRepresentation(title: "Focus Suite", subtitle: "Soft Light, Creek, Moss Garden & Soir d'Été"),
+        .pulse: DisplayRepresentation(title: "Pulse Suite", subtitle: "Kinetic Pulse, Night Drive & Black Circuit"),
+        .groove: DisplayRepresentation(title: "Groove Suite", subtitle: "Low Sun & After Hours"),
+        .rain:  DisplayRepresentation(title: "Rain & Still", subtitle: "Kyoto rain, singing glass & stillness"),
         .still: DisplayRepresentation(title: "Still", subtitle: "Deep reading · zero melody"),
         .dive:  DisplayRepresentation(title: "Deep Dive", subtitle: "Meditation · breath & bowls"),
-        .drift: DisplayRepresentation(title: "Gymnopédie", subtitle: "Late night · piano & cello"),
-        .groove: DisplayRepresentation(title: "Low Sun", subtitle: "Steady flow · keys, bass & brushes")
+        .drift: DisplayRepresentation(title: "Night Suite", subtitle: "Gymnopédie, Clair de Lune & Nocturnes"),
+        .velvet: DisplayRepresentation(title: "After Hours", subtitle: "Slow burn · Rhodes, bass & muted horn")
     ]
 
     var soundscape: FocusSoundscape {
@@ -34,6 +36,7 @@ enum SoundscapeAppEnum: String, AppEnum, CaseIterable, Sendable {
         case .dive:  return .dive
         case .drift: return .drift
         case .groove: return .groove
+        case .velvet: return .velvet
         }
     }
 }

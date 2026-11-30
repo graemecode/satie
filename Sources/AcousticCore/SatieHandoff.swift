@@ -10,13 +10,17 @@ public struct SatieHandoff: Equatable, Sendable {
     private static let version = 1
 
     public let mode: FocusSoundscape
+    /// The movement playing inside the channel's suite (e.g. Creek inside Focus), if any.
+    /// Older builds ignore it and simply start the channel.
+    public let movement: FocusSoundscape?
     /// The timer length in minutes, or 0 for no limit.
     public let flowMinutes: Int
     /// When the timer ends, or nil for no limit. Absolute, so the other device resumes at the same moment.
     public let endDate: Date?
 
-    public init(mode: FocusSoundscape, flowMinutes: Int, endDate: Date?) {
+    public init(mode: FocusSoundscape, movement: FocusSoundscape? = nil, flowMinutes: Int, endDate: Date?) {
         self.mode = mode
+        self.movement = (movement != nil && movement != mode && mode.suiteMovements.contains(movement!)) ? movement : nil
         self.flowMinutes = max(0, flowMinutes)
         self.endDate = flowMinutes > 0 ? endDate : nil
     }
@@ -24,6 +28,7 @@ public struct SatieHandoff: Equatable, Sendable {
     public var userInfo: [String: Any] {
         var info: [String: Any] = ["v": Self.version, "mode": mode.rawValue, "minutes": flowMinutes]
         if let endDate { info["end"] = endDate.timeIntervalSince1970 }
+        if let movement { info["movement"] = movement.rawValue }
         return info
     }
 
@@ -33,7 +38,9 @@ public struct SatieHandoff: Equatable, Sendable {
               let mode = FocusSoundscape(rawValue: raw) else { return nil }
         let minutes = (info["minutes"] as? Int) ?? 0
         let end = (info["end"] as? Double).map { Date(timeIntervalSince1970: $0) }
-        self.init(mode: mode, flowMinutes: minutes, endDate: end)
+        let movement = (info["movement"] as? String).flatMap(FocusSoundscape.init(rawValue:))
+        self.init(mode: mode.canonicalChannel, movement: movement ?? (mode.canonicalChannel != mode ? mode : nil),
+                  flowMinutes: minutes, endDate: end)
     }
 
     /// A session whose timer has already run out is over; there is nothing to continue.
@@ -64,7 +71,7 @@ public final class SatieHandoffPublisher: NSObject, NSUserActivityDelegate {
             return
         }
         let current = activity ?? makeActivity()
-        current.title = "Satie · \(next.mode.title)"
+        current.title = "Satie · \((next.movement ?? next.mode).title)"
         current.userInfo = next.userInfo
         current.becomeCurrent()
         activity = current

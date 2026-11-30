@@ -38,7 +38,7 @@ struct SoundscapeGlyph: View {
             let ir = r * 0.62
 
             switch mode {
-            case .focus, .lateLight, .soirDete:
+            case .focus, .creek, .mossGarden, .lateLight, .soirDete:
                 // FOCUS (Soft Light): Precision Dieter Rams optical aperture — clean concentric ring, 4 hairline compass ticks, poised center point
                 let ringR = ir * 0.76
                 let innerRing = Path(ellipseIn: CGRect(x: center.x - ringR, y: center.y - ringR, width: ringR * 2, height: ringR * 2))
@@ -60,7 +60,7 @@ struct SoundscapeGlyph: View {
                 let dot = Path(ellipseIn: CGRect(x: center.x - dotR, y: center.y - dotR, width: dotR * 2, height: dotR * 2))
                 ctx.fill(dot, with: .color(primary))
 
-            case .pulse:
+            case .pulse, .nightDrive, .blackCircuit:
                 // PULSE (Kinetic Pulse): Architectural 5-bar symmetric rhythmic waveform
                 let heights: [CGFloat] = [0.34, 0.74, 1.00, 0.64, 0.30]
                 let spacing = ir * 0.44
@@ -177,6 +177,36 @@ struct SoundscapeGlyph: View {
                     dash.addLine(to: CGPoint(x: center.x + ir * CGFloat(x0 + w), y: beatY))
                     ctx.stroke(dash, with: .color(secondary), style: thinStyle)
                 }
+
+            case .velvet:
+                // VELVET (After Hours): Two poised interlocking silk waves + glowing evening ember diamond
+                var w1 = Path()
+                w1.move(to: CGPoint(x: center.x - ir * 0.92, y: center.y + ir * 0.14))
+                w1.addCurve(
+                    to: CGPoint(x: center.x + ir * 0.92, y: center.y - ir * 0.14),
+                    control1: CGPoint(x: center.x - ir * 0.30, y: center.y - ir * 0.68),
+                    control2: CGPoint(x: center.x + ir * 0.30, y: center.y + ir * 0.68)
+                )
+                ctx.stroke(w1, with: .color(primary), style: strokeStyle)
+
+                var w2 = Path()
+                w2.move(to: CGPoint(x: center.x - ir * 0.76, y: center.y + ir * 0.54))
+                w2.addCurve(
+                    to: CGPoint(x: center.x + ir * 0.76, y: center.y + ir * 0.24),
+                    control1: CGPoint(x: center.x - ir * 0.20, y: center.y - ir * 0.08),
+                    control2: CGPoint(x: center.x + ir * 0.24, y: center.y + ir * 0.84)
+                )
+                ctx.stroke(w2, with: .color(secondary), style: thinStyle)
+
+                // Poised 4-point twilight diamond spark above the silk crest
+                let sx = center.x + ir * 0.26, sy = center.y - ir * 0.54, sd = ir * 0.22
+                var spark = Path()
+                spark.move(to: CGPoint(x: sx, y: sy - sd))
+                spark.addLine(to: CGPoint(x: sx + sd * 0.55, y: sy))
+                spark.addLine(to: CGPoint(x: sx, y: sy + sd))
+                spark.addLine(to: CGPoint(x: sx - sd * 0.55, y: sy))
+                spark.closeSubpath()
+                ctx.fill(spark, with: .color(primary))
 
             case .drift:
                 // NIGHT (Gymnopédie): Exact mathematical crescent (true circle-circle intersection) + 2 subtle stars

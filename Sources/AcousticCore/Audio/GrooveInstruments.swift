@@ -74,11 +74,20 @@ private let besselGains: [Float] = [1.00, 0.52, 0.34, 0.28, 0.19, 0.14]
 private let woodRatios: [Double] = [1.0, 2.756, 4.18, 5.404]
 private let hatRingHz: [Double] = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0]
 
-struct GrooveDrumHit: Sendable {
+struct GrooveDrumHit: @unchecked Sendable {
     var active = false
     var kind: GrooveDrum = .kick
     var age: Double = 0
     var maxAge: Double = 0.1
+    // Real CC0 acoustic sample playback fields (zero RT allocations)
+    var sampleZone: DecodedSampleZone?
+    var readPos: Double = 0
+    var sampleRateRatio: Double = 1.0
+    var chokeAt: Double = 10.0
+    var chokeTau: Double = 0.018
+    var subPhase: Double = 0
+    var clubPunch: Bool = false
+    // Modal-synth fallback fields (when samples unavailable)
     var p0: Double = 0, p1: Double = 0, p2: Double = 0, p3: Double = 0, p4: Double = 0, p5: Double = 0
     var baseHz: Double = 50
     var dropHz: Double = 90
@@ -90,6 +99,8 @@ struct GrooveDrumHit: Sendable {
     var bp = CytomicSVF(cutoffHz: 1200, q: 1.5)
     var hp = CytomicSVF(cutoffHz: 5000, q: 0.707)
     var wire = CytomicSVF(cutoffHz: 3400, q: 1.2)
+    var lpL = CytomicSVF(cutoffHz: 7200, q: 0.68)
+    var lpR = CytomicSVF(cutoffHz: 7200, q: 0.68)
 
     @inline(__always)
     mutating func phase(_ m: Int, _ inc: Double) -> Double {
@@ -104,17 +115,34 @@ struct GrooveDrumHit: Sendable {
     }
 }
 
-struct GrooveDrumKit: Sendable {
+struct GrooveDrumKit: @unchecked Sendable {
     private var hits = [GrooveDrumHit](repeating: GrooveDrumHit(), count: 20)
+    private var rrCounter: Int = 0
     /// Kick envelope follower, used to duck the pad and reverb a little on each kick.
     private(set) var kickEnv: Float = 0
 
     mutating func reset() {
         for i in 0..<hits.count { hits[i].active = false }
         kickEnv = 0
+        rrCounter = 0
     }
 
-    mutating func trigger(_ kind: GrooveDrum, velocity: Double, gain: Float, pan: Double, rng: inout FastNoiseRNG, sampleRate: Double) {
+    mutating func trigger(
+        _ kind: GrooveDrum,
+        velocity: Double,
+        gain: Float,
+        pan: Double,
+        bank: StudioSampleBank? = nil,
+        clubPunch: Bool = false,
+        rng: inout FastNoiseRNG,
+        sampleRate: Double
+    ) {
+        // Real hi-hat pedal choke: a closed hat smoothly silences a ringing semi-open hat
+        if kind == .tightHat {
+            for i in 0..<hits.count where hits[i].active && hits[i].kind == .openHat {
+                hits[i].chokeAt = min(hits[i].chokeAt, hits[i].age)
+            }
+        }
         var slot = 0
         var oldest = -1.0
         for i in 0..<hits.count {
@@ -132,43 +160,88 @@ struct GrooveDrumKit: Sendable {
         h.panL = cos(angle)
         h.panR = sin(angle)
         let v = Double(h.vel)
+
+        // Prefer real CC0 recorded acoustic drum one-shots (2-way round-robin + subtle pitch/filter humanization)
+        rrCounter &+= 1
+        h.clubPunch = clubPunch
+        if let zone = bank?.drumZone(for: kind, roundRobin: rrCounter) {
+            h.sampleZone = zone
+            h.readPos = 0
+            // Subtle ±1.8% organic tuning variation per hit (never robotic, never out of character)
+            let samplePitch = clubPunch && kind == .kick ? 1.06 : (0.982 + 0.036 * rng.nextUnit())
+            h.sampleRateRatio = (48_000.0 / sampleRate) * samplePitch
+            let cutHz: Double
+            switch kind {
+            case .kick:
+                h.maxAge = clubPunch ? 0.30 : 0.40
+                h.baseHz = clubPunch ? 48.0 : (52.0 * (0.98 + 0.04 * rng.nextUnit()))
+                h.dropHz = clubPunch ? 118.0 : 56.0
+                h.dropTau = clubPunch ? 0.010 : 0.014
+                cutHz = clubPunch ? 2800.0 : (2100.0 + 1400.0 * v)
+            case .snare:
+                h.maxAge = 0.38
+                cutHz = 3600.0 + 2600.0 * v * filtJit
+            case .ghostSnare:
+                h.maxAge = 0.28
+                cutHz = 2600.0 + 1800.0 * v * filtJit
+            case .rim:
+                h.maxAge = 0.24
+                cutHz = 2800.0 + 1800.0 * v * filtJit
+            case .shaker:
+                h.maxAge = 0.20
+                cutHz = 4400.0 + 1800.0 * v * filtJit
+            case .tightHat:
+                h.maxAge = 0.24
+                cutHz = 5200.0 + 2200.0 * v * filtJit
+            case .openHat:
+                h.maxAge = 0.56
+                cutHz = 5000.0 + 2000.0 * v * filtJit
+            }
+            h.lpL.set(cutoffHz: cutHz, q: 0.68, sampleRate: sampleRate)
+            h.lpR.set(cutoffHz: cutHz, q: 0.68, sampleRate: sampleRate)
+            hits[slot] = h
+            return
+        }
+
         switch kind {
         case .kick:
-            h.maxAge = 0.34
-            h.baseHz = 47.0 * pitchJit
-            h.dropHz = (84.0 + 36.0 * v) * pitchJit
-            h.dropTau = 0.019
-            h.bp.set(cutoffHz: 175.0 * filtJit, q: 1.1, sampleRate: sampleRate)
-            h.wire.set(cutoffHz: 1300.0 * filtJit, q: 1.4, sampleRate: sampleRate)
+            h.maxAge = 0.26
+            h.baseHz = 52.0 * pitchJit
+            h.dropHz = (78.0 + 34.0 * v) * pitchJit
+            h.dropTau = 0.015
+            h.bp.set(cutoffHz: 160.0 * filtJit, q: 1.0, sampleRate: sampleRate)
+            h.wire.set(cutoffHz: 1150.0 * filtJit, q: 1.3, sampleRate: sampleRate)
         case .snare, .ghostSnare:
-            h.maxAge = kind == .ghostSnare ? 0.16 : 0.25
-            h.baseHz = 182.0 * pitchJit
-            h.dropHz = 44.0 * pitchJit
-            h.dropTau = 0.014
-            h.bp.set(cutoffHz: 1850.0 * filtJit, q: 0.8, sampleRate: sampleRate)
-            h.hp.set(cutoffHz: 480.0, q: 0.707, sampleRate: sampleRate)
-            h.wire.set(cutoffHz: 3900.0 * filtJit, q: 1.3, sampleRate: sampleRate)
+            h.maxAge = kind == .ghostSnare ? 0.13 : 0.20
+            h.baseHz = 186.0 * pitchJit
+            h.dropHz = 42.0 * pitchJit
+            h.dropTau = 0.013
+            h.bp.set(cutoffHz: 1480.0 * filtJit, q: 0.85, sampleRate: sampleRate)
+            h.hp.set(cutoffHz: 420.0, q: 0.707, sampleRate: sampleRate)
+            h.wire.set(cutoffHz: 2700.0 * filtJit, q: 1.15, sampleRate: sampleRate)
         case .rim:
+            // Warm wooden cross-stick with a whisper of brushed snare air (never a harsh woodblock tock)
             h.maxAge = 0.11
-            h.baseHz = 710.0 * pitchJit
-            h.dropHz = 120.0
+            h.baseHz = 485.0 * pitchJit
+            h.dropHz = 95.0
             h.dropTau = 0.005
-            h.bp.set(cutoffHz: 1320.0 * filtJit, q: 2.8, sampleRate: sampleRate)
+            h.bp.set(cutoffHz: 1120.0 * filtJit, q: 2.1, sampleRate: sampleRate)
+            h.wire.set(cutoffHz: 2400.0 * filtJit, q: 1.0, sampleRate: sampleRate)
         case .shaker:
-            h.maxAge = 0.085
-            h.bp.set(cutoffHz: (6200.0 + 1900.0 * v) * filtJit, q: 1.25, sampleRate: sampleRate)
-            h.hp.set(cutoffHz: 3900.0, q: 0.707, sampleRate: sampleRate)
-            h.wire.set(cutoffHz: 9200.0 * filtJit, q: 1.8, sampleRate: sampleRate)
+            h.maxAge = 0.055
+            h.bp.set(cutoffHz: (4600.0 + 1200.0 * v) * filtJit, q: 1.10, sampleRate: sampleRate)
+            h.hp.set(cutoffHz: 3200.0, q: 0.707, sampleRate: sampleRate)
+            h.wire.set(cutoffHz: 6600.0 * filtJit, q: 1.4, sampleRate: sampleRate)
         case .tightHat:
-            h.maxAge = 0.075
-            h.bp.set(cutoffHz: (8200.0 + 1600.0 * v) * filtJit, q: 1.6, sampleRate: sampleRate)
-            h.hp.set(cutoffHz: 6200.0, q: 0.707, sampleRate: sampleRate)
-            h.wire.set(cutoffHz: 10400.0 * filtJit, q: 1.8, sampleRate: sampleRate)
+            h.maxAge = 0.060
+            h.bp.set(cutoffHz: (6200.0 + 1100.0 * v) * filtJit, q: 1.4, sampleRate: sampleRate)
+            h.hp.set(cutoffHz: 4600.0, q: 0.707, sampleRate: sampleRate)
+            h.wire.set(cutoffHz: 7600.0 * filtJit, q: 1.5, sampleRate: sampleRate)
         case .openHat:
-            h.maxAge = 0.24
-            h.bp.set(cutoffHz: 7400.0 * filtJit, q: 0.95, sampleRate: sampleRate)
-            h.hp.set(cutoffHz: 4300.0, q: 0.707, sampleRate: sampleRate)
-            h.wire.set(cutoffHz: 10400.0 * filtJit, q: 1.6, sampleRate: sampleRate)
+            h.maxAge = 0.18
+            h.bp.set(cutoffHz: 5600.0 * filtJit, q: 0.90, sampleRate: sampleRate)
+            h.hp.set(cutoffHz: 3600.0, q: 0.707, sampleRate: sampleRate)
+            h.wire.set(cutoffHz: 7400.0 * filtJit, q: 1.4, sampleRate: sampleRate)
         }
         hits[slot] = h
     }
@@ -183,6 +256,54 @@ struct GrooveDrumKit: Sendable {
             let t = hits[i].age
             hits[i].age += dt
             if t >= hits[i].maxAge { hits[i].active = false; continue }
+
+            // Real CC0 acoustic drum sample path
+            if let z = hits[i].sampleZone {
+                let idx = Int(hits[i].readPos)
+                if idx >= z.frameCount - 2 {
+                    hits[i].active = false
+                    continue
+                }
+                let frac = Float(hits[i].readPos - floor(hits[i].readPos))
+                let rawL = z.sampleL(idx) + (z.sampleL(idx + 1) - z.sampleL(idx)) * frac
+                let rawR = z.sampleR(idx) + (z.sampleR(idx + 1) - z.sampleR(idx)) * frac
+                hits[i].readPos += hits[i].sampleRateRatio
+
+                var env: Float = 1.0
+                if t > hits[i].chokeAt {
+                    env = Float(exp(-(t - hits[i].chokeAt) / hits[i].chokeTau))
+                    if env < 0.001 { hits[i].active = false; continue }
+                }
+
+                let fL = hits[i].lpL.lowpass(rawL)
+                let fR = hits[i].lpR.lowpass(rawR)
+                let g = hits[i].gain * env
+
+                if hits[i].kind == .kick {
+                    // Mono kick: acoustic muted skin + warm 52 Hz sine weight (or tight 48 Hz 909/house punch when clubPunch)
+                    let monoSample = 0.5 * (fL + fR)
+                    let f = hits[i].baseHz + hits[i].dropHz * exp(-t / hits[i].dropTau)
+                    hits[i].subPhase += f * dt
+                    if hits[i].subPhase >= 1.0 { hits[i].subPhase -= floor(hits[i].subPhase) }
+                    if hits[i].clubPunch {
+                        let subBody = Float(sin(hits[i].subPhase * 2.0 * Double.pi) * exp(-t / 0.062) * (1.0 - exp(-t / 0.0012)))
+                        let clickEnv = Float(exp(-t / 0.018))
+                        kick += tanh((monoSample * clickEnv * 0.58 + subBody * 0.88) * 1.24) * g
+                    } else {
+                        let subBody = Float(sin(hits[i].subPhase * 2.0 * Double.pi) * exp(-t / 0.072) * (1.0 - exp(-t / 0.002)))
+                        kick += tanh((monoSample * 0.92 + subBody * 0.36) * 1.18) * g
+                    }
+                } else {
+                    // Preserve real studio mic ambience while placing cleanly in stereo pocket
+                    let mono = 0.5 * (fL + fR)
+                    let outL = (fL * 0.45 + mono * hits[i].panL * 0.72) * g
+                    let outR = (fR * 0.45 + mono * hits[i].panR * 0.72) * g
+                    topL += outL
+                    topR += outR
+                }
+                continue
+            }
+
             let n = rng.nextBipolar()
             switch hits[i].kind {
             case .kick:
@@ -190,13 +311,13 @@ struct GrooveDrumKit: Sendable {
                 var membrane: Float = 0
                 for m in 0..<4 {
                     let ph = hits[i].phase(m, f * besselRatios[m] * dt)
-                    let tau = 0.095 / (1.0 + 1.8 * Double(m))
+                    let tau = 0.068 / (1.0 + 1.8 * Double(m))
                     membrane += Float(sin(ph * 2.0 * Double.pi) * exp(-t / tau)) * besselGains[m]
                 }
-                let wool = hits[i].bp.bandpass(n) * Float(exp(-t / 0.016)) * 0.45
-                let slap = hits[i].wire.bandpass(n) * Float(exp(-t / 0.006)) * 0.16 * hits[i].vel
-                let att = Float(1.0 - exp(-t / 0.0022))
-                kick += tanh((membrane * 0.78 + wool + slap) * att * 1.35) * hits[i].gain
+                let wool = hits[i].bp.bandpass(n) * Float(exp(-t / 0.014)) * 0.42
+                let slap = hits[i].wire.bandpass(n) * Float(exp(-t / 0.005)) * 0.22 * hits[i].vel
+                let att = Float(1.0 - exp(-t / 0.0018))
+                kick += tanh((membrane * 0.82 + wool + slap) * att * 1.30) * hits[i].gain
             case .snare, .ghostSnare:
                 let f = hits[i].baseHz + hits[i].dropHz * exp(-t / hits[i].dropTau)
                 var shell: Float = 0
@@ -205,26 +326,27 @@ struct GrooveDrumKit: Sendable {
                     let tau = 0.055 / (1.0 + 0.9 * Double(m))
                     shell += Float(sin(ph * 2.0 * Double.pi) * exp(-t / tau)) * besselGains[m]
                 }
-                let wireEnv = Float((1.0 - exp(-t / 0.005)) * exp(-t / 0.072))
-                let rattle = (0.45 + 0.55 * min(1.0, abs(shell))) * wireEnv
-                let wires = hits[i].hp.highpass(hits[i].bp.bandpass(n) * 0.75 + hits[i].wire.bandpass(n) * 0.55) * rattle
-                let s = (shell * 0.34 + wires * 0.85) * hits[i].gain
+                let wireEnv = Float((1.0 - exp(-t / 0.0035)) * exp(-t / 0.044))
+                let rattle = (0.42 + 0.58 * min(1.0, abs(shell))) * wireEnv
+                let wires = hits[i].hp.highpass(hits[i].bp.bandpass(n) * 0.72 + hits[i].wire.bandpass(n) * 0.34) * rattle
+                let s = (shell * 0.56 + wires * 0.48) * hits[i].gain
                 topL += s * hits[i].panL; topR += s * hits[i].panR
             case .rim:
                 var wood: Float = 0
                 let f = hits[i].baseHz + hits[i].dropHz * exp(-t / hits[i].dropTau)
                 for m in 0..<4 {
                     let ph = hits[i].phase(m, f * woodRatios[m] * dt)
-                    let tau = 0.018 / (1.0 + 0.85 * Double(m))
-                    wood += Float(sin(ph * 2.0 * Double.pi) * exp(-t / tau)) * (0.8 / Float(1 + m))
+                    let tau = 0.015 / (1.0 + 0.90 * Double(m))
+                    wood += Float(sin(ph * 2.0 * Double.pi) * exp(-t / tau)) * (0.65 / Float(1 + m))
                 }
-                let click = hits[i].bp.bandpass(n) * Float(exp(-t / 0.007)) * 0.5
-                let s = (wood + click) * hits[i].gain
+                let click = hits[i].bp.bandpass(n) * Float(exp(-t / 0.006)) * 0.35
+                let brush = hits[i].wire.bandpass(n) * Float((1.0 - exp(-t / 0.004)) * exp(-t / 0.036)) * 0.28
+                let s = (wood + click + brush) * hits[i].gain
                 topL += s * hits[i].panL; topR += s * hits[i].panR
             case .shaker:
-                let e1 = (1.0 - exp(-t / 0.006)) * exp(-t / 0.016)
-                let e2 = t > 0.012 ? exp(-(t - 0.012) / 0.022) * 0.45 : 0.0
-                let body = hits[i].hp.highpass(hits[i].bp.bandpass(n) * 0.8 + hits[i].wire.bandpass(n) * 0.35)
+                let e1 = (1.0 - exp(-t / 0.004)) * exp(-t / 0.011)
+                let e2 = t > 0.010 ? exp(-(t - 0.010) / 0.016) * 0.25 : 0.0
+                let body = hits[i].hp.highpass(hits[i].bp.bandpass(n) * 0.75 + hits[i].wire.bandpass(n) * 0.18)
                 let s = body * Float(e1 + e2) * hits[i].gain
                 topL += s * hits[i].panL; topR += s * hits[i].panR
             case .tightHat:
@@ -289,10 +411,10 @@ struct FlatwoundBass: Sendable {
     mutating func pluck(midi: Int, duration: Double, velocity: Double, gain: Float, rng: inout FastNoiseRNG, sampleRate: Double) {
         if configuredRate != sampleRate {
             configuredRate = sampleRate
-            pickupRes = .peaking(740, gainDB: 1.4, q: 2.2, sampleRate: sampleRate)
-            subShelf = .shelf(95, gainDB: 3.2, high: false, sampleRate: sampleRate)
-            pickupLp.set(cutoffHz: 1350, q: 0.72, sampleRate: sampleRate)
-            hpSub.set(cutoffHz: 32, q: 0.707, sampleRate: sampleRate)
+            pickupRes = .peaking(740, gainDB: 1.8, q: 2.0, sampleRate: sampleRate)
+            subShelf = .shelf(95, gainDB: 0.5, high: false, sampleRate: sampleRate)
+            pickupLp.set(cutoffHz: 1450, q: 0.72, sampleRate: sampleRate)
+            hpSub.set(cutoffHz: 38, q: 0.707, sampleRate: sampleRate)
         }
         // Keep the line mono and clean: notes already ringing are released when a new one starts.
         for i in 0..<voices.count where voices[i].active && Double(voices[i].age) > 0.04 * sampleRate {
@@ -424,7 +546,7 @@ struct SuitcaseTineVoice: Sendable {
 }
 
 struct SuitcaseElectricPiano: Sendable {
-    private static let voiceCount = 16
+    private static let voiceCount = 24
     private var voices = [SuitcaseTineVoice](repeating: SuitcaseTineVoice(), count: voiceCount)
     // [voice * tineModes + mode]: phasor (re, im), rotation (cw, sw), amplitude and its decay
     private var re = [Double](repeating: 0, count: voiceCount * tineModes)
@@ -461,9 +583,9 @@ struct SuitcaseElectricPiano: Sendable {
         let f0 = 440.0 * pow(2.0, (Double(midi - 69) + det / 100.0) / 12.0)
         let vel = max(0.15, min(1.0, velocity))
         let tau1 = max(1.1, min(4.2, 3.8 - (log2(f0) - 6.5) * 0.45))
-        // Upper modes are stronger than the Rust original: there the tone was close to a sine
-        let taus = [tau1, tau1 * 0.45, tau1 * 0.26, 0.24, 0.05]
-        let amps = [0.86, 0.44 * pow(vel, 0.9), 0.24 * pow(vel, 1.2), 0.30 * pow(vel, 1.3), 0.12 * pow(vel, 1.5)]
+        // Liquid Fender Rhodes Mk I Suitcase voicing: warm woody fundamental + glassy 6.27x tine chime, zero harsh fizz
+        let taus = [tau1, tau1 * 0.50, tau1 * 0.28, 0.28, 0.038]
+        let amps = [0.90, 0.42 * pow(vel, 0.85), 0.19 * pow(vel, 1.15), 0.22 * pow(vel, 1.25), 0.045 * pow(vel, 1.6)]
         let startPhase = [0.0, 0.12, 0.29, 0.0, 0.0]
         let nyq = sampleRate * 0.44
         for m in 0..<tineModes {
@@ -480,13 +602,13 @@ struct SuitcaseElectricPiano: Sendable {
         let angle = Float((max(-0.85, min(0.85, pan)) + 1.0) * 0.25 * Double.pi)
         voices[slot].active = true
         voices[slot].att = 0
-        voices[slot].attCoeff = 1.0 - exp(-dt / (0.003 + 0.0025 * (1.0 - vel)))
+        voices[slot].attCoeff = 1.0 - exp(-dt / (0.004 + 0.003 * (1.0 - vel)))
         voices[slot].rel = 1
-        voices[slot].relCoeff = exp(-dt / 0.36)
-        voices[slot].bark = 1.9
-        voices[slot].barkExtra = 1.25 * vel * vel
-        voices[slot].barkDecay = exp(-dt / 0.18)
-        voices[slot].thumpEnv = 0.14 * vel
+        voices[slot].relCoeff = exp(-dt / 0.42)
+        voices[slot].bark = 1.28
+        voices[slot].barkExtra = 0.92 * vel * vel
+        voices[slot].barkDecay = exp(-dt / 0.16)
+        voices[slot].thumpEnv = 0.11 * vel
         voices[slot].thumpDecay = exp(-dt / 0.008)
         voices[slot].age = 0
         voices[slot].dur = max(0.16, duration)
@@ -495,7 +617,7 @@ struct SuitcaseElectricPiano: Sendable {
         voices[slot].panL = cos(angle)
         voices[slot].panR = sin(angle)
         voices[slot].lp.reset()
-        voices[slot].lp.set(cutoffHz: 2600.0 + 6000.0 * pow(vel, 1.2), q: 0.72, sampleRate: sampleRate)
+        voices[slot].lp.set(cutoffHz: 2200.0 + 4600.0 * pow(vel, 1.2), q: 0.70, sampleRate: sampleRate)
         voices[slot].hammer.reset()
         voices[slot].hammer.set(cutoffHz: 320.0 + 260.0 * vel, q: 1.5, sampleRate: sampleRate)
     }

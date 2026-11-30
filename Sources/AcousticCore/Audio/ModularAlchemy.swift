@@ -220,8 +220,8 @@ struct BeadsGranularCloud: Sendable {
     private var grains: [AudioGrain]
     private let hannTable: [Float]
     private var spawnCountdown: Int = 1200
-    private var silkLpL = CytomicSVF(cutoffHz: 4200, q: 0.65)
-    private var silkLpR = CytomicSVF(cutoffHz: 4200, q: 0.65)
+    private var silkLpL = CytomicSVF(cutoffHz: 2600, q: 0.65)
+    private var silkLpR = CytomicSVF(cutoffHz: 2600, q: 0.65)
     private var silkHpL = CytomicSVF(cutoffHz: 180, q: 0.707)
     private var silkHpR = CytomicSVF(cutoffHz: 180, q: 0.707)
     private var rng = FastNoiseRNG(seed: 0xBEAD5_C100D_2026)
@@ -277,8 +277,8 @@ struct BeadsGranularCloud: Sendable {
         let detune = pow(2.0, ((rng.nextUnit() - 0.5) * 8.0) / 1200.0) // ±4 cents chorus bloom
         let rate = (isReverse ? -1.0 : 1.0) * speed * detune
 
-        // Grain duration 200ms .. 560ms (long enough for lush liquid smoothness, never glitchy)
-        let durSec = 0.20 + rng.nextUnit() * 0.36
+        // Grain duration 380ms .. 820ms (long, liquid tape wash — zero short percussive chirps)
+        let durSec = 0.38 + rng.nextUnit() * 0.44
         let lenSamp = max(4096, Int(durSec * sampleRate))
 
         // Safe lookback into circular buffer so neither forward (+2x) nor reverse (-2x) crosses write head

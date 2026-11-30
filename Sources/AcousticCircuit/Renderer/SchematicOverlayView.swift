@@ -43,7 +43,7 @@ final class SchematicOverlayView: NSView {
             drawCircuitSchematic(ctx: ctx, size: bounds.size)
         case .ecology:
             drawEcologyFrames(ctx: ctx, size: bounds.size)
-        case .phosphor, .liquid, .horizon, .oculus, .sunset:
+        case .phosphor, .liquid, .horizon, .oculus, .sunset, .velvet:
             // Pure unobstructed GPU canvas
             break
         }

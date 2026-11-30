@@ -45,7 +45,7 @@ struct MiniHUDContentView: View {
                         Button {
                             state.stepFocusMode(forward: true)
                         } label: {
-                            Text(state.focusMode.title)
+                            Text(state.activeTitle)
                                 .font(.system(size: 9, weight: .medium, design: .monospaced))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.75)

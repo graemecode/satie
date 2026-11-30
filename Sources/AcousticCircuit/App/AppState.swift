@@ -86,6 +86,7 @@ final class AppState: ObservableObject {
     @Published var isSystemMuted: Bool = SystemOutputMute.isMuted
     @Published var isStatusItemBehindNotch: Bool = false
     @Published var scoreTelemetry: ScoreTelemetry = .empty
+    @Published var currentMovement: FocusSoundscape = .focus
 
     private(set) var snapshot: AcousticSnapshot = .empty
     @Published var displayKey: String = SatieL10n.string("common.standby")
@@ -116,8 +117,12 @@ final class AppState: ObservableObject {
         isFocusPlaying
     }
 
+    var activeDisplayMode: FocusSoundscape {
+        (isFocusPlaying && focusMode.isSuite) ? currentMovement : focusMode
+    }
+
     var activeTitle: String {
-        focusMode.title
+        activeDisplayMode.title
     }
 
     var activeSourceLabel: String {
@@ -149,6 +154,7 @@ final class AppState: ObservableObject {
         let initialMode = settings.focusMode
         self.preset = VisualPreset.paired(for: initialMode)
         self.focusMode = initialMode
+        self.currentMovement = initialMode
         self.focusVolume = settings.focusVolume
         self.circadianOverride = .auto
         self.flowMinutes = settings.flowMinutes
@@ -187,10 +193,21 @@ final class AppState: ObservableObject {
                 self?.togglePlayOrStartFocus()
             },
             onNext: { [weak self] in
-                self?.cycleFocusMode(forward: true)
+                guard let self else { return }
+                if self.isFocusPlaying && self.focusMode.autoAdvancesSuite {
+                    self.advanceSuiteMovement()
+                } else {
+                    self.cycleFocusMode(forward: true)
+                }
             },
             onPrevious: { [weak self] in
-                self?.cycleFocusMode(forward: false)
+                guard let self else { return }
+                // Mirror Next: inside a playing suite, step back a movement; otherwise change channel
+                if self.isFocusPlaying && self.focusMode.autoAdvancesSuite {
+                    self.retreatSuiteMovement()
+                } else {
+                    self.cycleFocusMode(forward: false)
+                }
             }
         )
 
@@ -227,26 +244,36 @@ final class AppState: ObservableObject {
         if let mins = durationMinutes {
             setFlowMinutes(mins)
         }
+        let channel = mode.canonicalChannel
+        let requestedMovement: FocusSoundscape? = (mode != channel) ? mode : nil
         if isFocusPlaying {
-            if focusMode != mode {
-                focusMode = mode
-                syncNowPlaying()
+            if focusMode != channel {
+                focusMode = channel
             }
+            if let requestedMovement {
+                focusSound.selectMovement(requestedMovement)
+            }
+            syncCurrentMovementFromEngine(forceNowPlaying: true)
             return
         }
-        toggleFocusSound(mode)
+        toggleFocusSound(channel)
+        if let requestedMovement, isFocusPlaying {
+            focusSound.selectMovement(requestedMovement)
+            syncCurrentMovementFromEngine(forceNowPlaying: true)
+        }
     }
 
     func toggleFocusSound(_ mode: FocusSoundscape) {
+        let channel = mode.canonicalChannel
         performHaptic()
-        if isFocusPlaying && focusMode == mode {
+        if isFocusPlaying && focusMode == channel {
             stopFocusSound()
         } else {
-            focusMode = mode
+            focusMode = channel
             let phase = circadianOverride.resolvedPhase()
             circadianPhase = phase
             focusSound.setCircadianPhase(phase)
-            let started = focusSound.start(mode: mode)
+            let started = focusSound.start(mode: channel)
             guard started else {
                 isFocusPlaying = false
                 flowEndDate = nil
@@ -255,6 +282,9 @@ final class AppState: ObservableObject {
                 return
             }
             isFocusPlaying = true
+            currentMovement = focusSound.currentMovement
+            let targetVisual = VisualPreset.paired(for: activeDisplayMode)
+            if preset != targetVisual { preset = targetVisual }
             scheduleMenuBarTimer(hz: 28.0)
             if flowMinutes > 0 {
                 if flowEndDate == nil {
@@ -290,6 +320,8 @@ final class AppState: ObservableObject {
         } else {
             toggleFocusSound(session.mode)
         }
+        // Pick up the same movement the other device was playing
+        if let movement = session.movement { selectSuiteMovement(movement) }
     }
 
     func stopFocusSound() {
@@ -307,6 +339,58 @@ final class AppState: ObservableObject {
             toggleFocusSound(focusMode)
         } else {
             focusSound.reseedPhrase()
+            currentMovement = focusSound.currentMovement
+            syncNowPlaying()
+        }
+    }
+
+    func advanceSuiteMovement() {
+        performHaptic()
+        if !isFocusPlaying {
+            toggleFocusSound(focusMode)
+        } else {
+            focusSound.advanceMovement()
+            syncCurrentMovementFromEngine(forceNowPlaying: true)
+        }
+    }
+
+    func retreatSuiteMovement() {
+        guard isFocusPlaying else { return }
+        performHaptic()
+        focusSound.retreatMovement()
+        syncCurrentMovementFromEngine(forceNowPlaying: true)
+    }
+
+    /// Directly glide to any movement inside the current (or parent) channel suite.
+    func selectSuiteMovement(_ movement: FocusSoundscape) {
+        let channel = movement.canonicalChannel
+        performHaptic()
+        if !isFocusPlaying || focusMode != channel {
+            if isFocusPlaying {
+                focusMode = channel
+            } else {
+                toggleFocusSound(channel)
+            }
+        }
+        guard isFocusPlaying else { return }
+        focusSound.selectMovement(movement)
+        syncCurrentMovementFromEngine(forceNowPlaying: true)
+    }
+
+    private func syncCurrentMovementFromEngine(forceNowPlaying: Bool = false) {
+        let mov = focusSound.currentMovement
+        let changed = (mov != currentMovement)
+        if changed {
+            currentMovement = mov
+        }
+        if isFocusPlaying {
+            let targetVisual = VisualPreset.paired(for: activeDisplayMode)
+            if preset != targetVisual {
+                preset = targetVisual
+            }
+        }
+        if changed || forceNowPlaying {
+            syncNowPlaying()
         }
     }
 
@@ -380,16 +464,20 @@ final class AppState: ObservableObject {
     }
 
     private func syncHandoff() {
-        handoff.update(isFocusPlaying ? SatieHandoff(mode: focusMode, flowMinutes: flowMinutes, endDate: flowEndDate) : nil)
+        handoff.update(isFocusPlaying ? SatieHandoff(mode: focusMode, movement: activeDisplayMode, flowMinutes: flowMinutes, endDate: flowEndDate) : nil)
     }
 
     /// Paused stays in Now Playing (marked paused) so AirPods, the Lock Screen and media keys can resume it.
     private func syncNowPlaying() {
         syncHandoff()
+        let active = activeDisplayMode
+        let subtitle = (isFocusPlaying && focusMode.isSuite)
+            ? "\(focusMode.shortLabel) · \(active.subtitle)"
+            : active.subtitle
         nowPlaying.update(
             isPlaying: isFocusPlaying,
-            title: focusMode.title,
-            subtitle: focusMode.subtitle
+            title: active.title,
+            subtitle: subtitle
         )
     }
 
@@ -438,6 +526,11 @@ final class AppState: ObservableObject {
         if nowPhase != circadianPhase {
             circadianPhase = nowPhase
             focusSound.setCircadianPhase(nowPhase)
+        }
+
+        // Keep Now Playing, MiniHUD, and visuals synced even when the menu bar popover is closed
+        if isFocusPlaying {
+            syncCurrentMovementFromEngine()
         }
 
         // Wall-clock sleep / focus timer countdown (zero drift under macOS App Nap timer coalescing)
@@ -559,16 +652,25 @@ final class AppState: ObservableObject {
 
         if isFocusPlaying && (isPopoverOpen || isStudioOpen) {
             let tel = focusSound.scoreTelemetry
+            let mov = focusSound.currentMovement
             if tel.barInForm != scoreTelemetry.barInForm
                 || tel.pass != scoreTelemetry.pass
                 || tel.chordIndex != scoreTelemetry.chordIndex
-                || tel.didSwapFigure != scoreTelemetry.didSwapFigure {
+                || tel.didSwapFigure != scoreTelemetry.didSwapFigure
+                || mov != currentMovement {
                 if drivenByMetal {
                     DispatchQueue.main.async { [weak self] in
-                        self?.scoreTelemetry = tel
+                        guard let self else { return }
+                        self.scoreTelemetry = tel
+                        if self.currentMovement != mov {
+                            self.syncCurrentMovementFromEngine()
+                        }
                     }
                 } else {
                     scoreTelemetry = tel
+                    if currentMovement != mov {
+                        syncCurrentMovementFromEngine()
+                    }
                 }
             }
         }

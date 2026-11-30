@@ -89,6 +89,15 @@ struct PopoverView: View {
 
                         Spacer(minLength: 4)
 
+                        if state.focusMode.isSuite && state.isFocusPlaying {
+                            QuietIconButton(
+                                systemName: "forward.end.fill",
+                                help: "Next movement in \(state.focusMode.shortLabel)",
+                                action: { state.advanceSuiteMovement() }
+                            )
+                            .accessibilityLabel("Next movement in \(state.focusMode.shortLabel)")
+                        }
+
                         QuietIconButton(
                             systemName: "arrow.up.left.and.arrow.down.right",
                             help: SatieL10n.string("popover.open_studio_help"),
@@ -101,6 +110,26 @@ struct PopoverView: View {
 
                     Spacer()
 
+                    // Quiet movement chapter dots along the stage floor when playing a multi-movement suite
+                    if state.focusMode.isSuite && state.isFocusPlaying {
+                        HStack(spacing: 6) {
+                            ForEach(state.focusMode.suiteMovements) { mov in
+                                let isCurrent = (mov == state.currentMovement)
+                                Button {
+                                    state.selectSuiteMovement(mov)
+                                } label: {
+                                    Capsule()
+                                        .fill(Color.white.opacity(isCurrent ? 0.88 : 0.24))
+                                        .frame(width: isCurrent ? 14 : 4, height: 3.5)
+                                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: state.currentMovement)
+                                }
+                                .buttonStyle(.plain)
+                                .help(mov.title)
+                                .accessibilityLabel(mov.title)
+                            }
+                        }
+                        .padding(.bottom, 9)
+                    }
                 }
             }
             .frame(height: 192)
@@ -117,8 +146,8 @@ struct PopoverView: View {
                 }
             }
 
-            // 2. Five Iconic Circular Geometric Soundscape Worlds (FOCUS · PULSE · RAIN · STILL · NIGHT)
-            HStack(spacing: 0) {
+            // 2. Six Iconic Circular Geometric Soundscape Channels (single Swiss row: FOCUS · PULSE · GROOVE · RAIN · DIVE · NIGHT)
+            HStack(spacing: 4) {
                 ForEach(FocusSoundscape.shipping) { mode in
                     let isSelected = (state.focusMode == mode)
                     let isActive = state.isFocusPlaying && (state.focusMode == mode)
@@ -132,7 +161,7 @@ struct PopoverView: View {
                         VStack(spacing: 5) {
                             SoundscapeGlyph(mode: mode, isActive: isActive, isSelected: isSelected, size: 38)
                             Text(mode.shortLabel)
-                                .font(.system(size: 8.6, weight: isActive ? .semibold : .regular, design: .monospaced))
+                                .font(.system(size: 8.5, weight: isActive ? .semibold : .regular, design: .monospaced))
                                 .foregroundColor(isActive ? .white : (isSelected ? inkSoft : inkDim))
                                 .tracking(0.4)
                                 .lineLimit(1)
@@ -148,7 +177,7 @@ struct PopoverView: View {
                     .accessibilityAddTraits(isActive ? [.isSelected] : [])
                 }
             }
-            .padding(.top, 1)
+            .padding(.top, 2)
 
             // 3. Pure Dead-Center Play / Pause + One Consolidated Options Button
             HStack(spacing: 16) {
@@ -396,12 +425,16 @@ struct PopoverView: View {
             : SatieL10n.string("common.no_limit")
     }
 
+    private var activeDisplayMode: FocusSoundscape {
+        (state.isFocusPlaying && state.focusMode.isSuite) ? state.currentMovement : state.focusMode
+    }
+
     private var heroTitle: String {
-        state.focusMode.title
+        activeDisplayMode.title
     }
 
     private var heroSubtitle: String {
-        state.focusMode.subtitle.uppercased()
+        activeDisplayMode.subtitle.uppercased()
     }
 
     private var heroPlayIcon: String {
@@ -412,16 +445,21 @@ struct PopoverView: View {
         guard state.isFocusPlaying else {
             return Color(red: 0.72, green: 0.80, blue: 0.92)
         }
-        switch state.focusMode {
+        switch activeDisplayMode {
         case .focus: return Color(red: 1.00, green: 0.78, blue: 0.52) // Warm cedar tungsten
+        case .creek: return Color(red: 0.48, green: 0.88, blue: 0.68) // Sunlit Yoshimura chlorophyll green
+        case .mossGarden: return Color(red: 0.64, green: 0.86, blue: 0.64) // Soft moss morning light
         case .lateLight: return Color(red: 1.00, green: 0.70, blue: 0.48)
         case .soirDete: return Color(red: 0.88, green: 0.78, blue: 0.96) // Impressionist twilight lilac
         case .pulse: return Color(red: 0.62, green: 0.78, blue: 1.00) // Cool architectural indigo
+        case .nightDrive: return Color(red: 0.44, green: 0.76, blue: 1.00) // Electric cobalt twilight
+        case .blackCircuit: return Color(red: 0.36, green: 0.88, blue: 0.72) // Reznor phosphor emerald
         case .rain:  return Color(red: 0.52, green: 0.82, blue: 0.84) // Kyoto rain sea-glass
         case .drift: return Color(red: 0.92, green: 0.84, blue: 0.74) // Nocturnal lunar pearl
         case .still: return Color(red: 0.78, green: 0.82, blue: 0.88) // Pure obsidian mist
         case .dive:  return Color(red: 0.62, green: 0.88, blue: 0.94) // Iridescent opalescent prism
         case .groove: return Color(red: 1.00, green: 0.66, blue: 0.42) // Low amber sun
+        case .velvet: return Color(red: 0.92, green: 0.34, blue: 0.44) // Deep velvet crimson ember
         case .loops, .furniture, .gymnopedies, .gnossiennes, .sarabandes, .debussy, .faure, .scriabin: return Color(red: 0.86, green: 0.82, blue: 0.94)
         }
     }

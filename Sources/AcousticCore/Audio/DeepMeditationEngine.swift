@@ -56,10 +56,13 @@ struct ResonanceBreathPacer: Sendable {
 /// (`cello` and `glass` from StudioSampleBank). Zero heap allocations during render;
 /// preserves real rosin-on-string vibrato, wooden body resonance, and glass air without loop seams.
 private struct OrganicSampleDroneVoice: @unchecked Sendable {
-    private let zone: DecodedSampleZone?
-    private let zoneHz: Double
-    private let startFrame: Double
-    private let sustainSpan: Double
+    private let bank: StudioSampleBank
+    private let instrument: AcousticInstrumentID
+    private let targetMidi: Int
+    private var zone: DecodedSampleZone?
+    private var zoneHz: Double = 440
+    private var startFrame: Double = 0
+    private var sustainSpan: Double = 1
     private var posA: Double = 0
     private var posB: Double = 0
     private var ageA: Double = 0
@@ -67,19 +70,27 @@ private struct OrganicSampleDroneVoice: @unchecked Sendable {
     private var durSamples: Double = 163_200 // ~3.4s smooth Hann grain
 
     init(bank: StudioSampleBank, instrument: AcousticInstrumentID, targetMidi: Int, durSec: Double) {
-        let z = bank.nearestZone(instrument: instrument, midi: targetMidi)
-        self.zone = z
-        let midi = z?.midi ?? targetMidi
-        self.zoneHz = 440.0 * pow(2.0, Double(midi - 69) / 12.0)
-        let fc = Double(z?.frameCount ?? 0)
-        // Stay inside the lush steady sustain belly (18% .. 76% of recording) — skip attack & fade tail
-        self.startFrame = fc * 0.18
-        self.sustainSpan = max(1.0, fc * 0.58)
+        self.bank = bank
+        self.instrument = instrument
+        self.targetMidi = targetMidi
         self.durSamples = max(48_000.0, durSec * 48_000.0)
+        resolveZone()
         reset(phaseOffset: 0.0)
     }
 
+    /// Picks up the recording once the bank has decoded it (worlds decode their instruments on demand). Lock-free.
+    private mutating func resolveZone() {
+        guard zone == nil, let z = bank.nearestZone(instrument: instrument, midi: targetMidi) else { return }
+        zone = z
+        zoneHz = 440.0 * pow(2.0, Double(z.midi - 69) / 12.0)
+        let fc = Double(z.frameCount)
+        // Stay inside the lush steady sustain belly (18% .. 76% of recording) — skip attack & fade tail
+        startFrame = fc * 0.18
+        sustainSpan = max(1.0, fc * 0.58)
+    }
+
     mutating func reset(phaseOffset: Double = 0.0) {
+        resolveZone()
         let maxStart = max(1.0, sustainSpan * 0.45)
         ageA = durSamples * phaseOffset
         ageB = durSamples * ((phaseOffset + 0.5).truncatingRemainder(dividingBy: 1.0))
@@ -106,6 +117,7 @@ private struct OrganicSampleDroneVoice: @unchecked Sendable {
 
     @inline(__always)
     mutating func step(targetHz: Double, rng: inout FastNoiseRNG) -> (Float, Float) {
+        if zone == nil { resolveZone() }
         guard let z = zone, z.frameCount > 16_000 else { return (0, 0) }
         let rate = max(0.35, min(2.2, targetHz / zoneHz))
 

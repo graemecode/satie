@@ -37,7 +37,7 @@ final class StudioStageNSView: NSView {
             guard now - self.lastOverlayUpdate >= (1.0 / 30.0) else { return }
             self.lastOverlayUpdate = now
             let state = AppState.shared
-            let label = state.isFocusPlaying ? state.focusMode.title.uppercased() : SatieL10n.string("common.standby")
+            let label = state.isFocusPlaying ? state.activeTitle.uppercased() : SatieL10n.string("common.standby")
             self.overlayView.update(snapshot: snap, preset: state.preset, sourceLabel: label)
         }
     }
@@ -307,11 +307,28 @@ struct StudioContentView: View {
                         .font(.system(size: 13, weight: .medium))
                         .foregroundColor(.white)
                         .lineLimit(1)
-                    Text(state.focusMode.subtitle.uppercased())
+                    Text(state.activeDisplayMode.subtitle.uppercased())
                         .font(.system(size: 9, weight: .regular, design: .monospaced))
                         .foregroundColor(inkSoft)
                         .tracking(0.5)
                         .lineLimit(1)
+                }
+
+                if state.focusMode.isSuite && state.isFocusPlaying {
+                    Button {
+                        state.advanceSuiteMovement()
+                    } label: {
+                        Image(systemName: "forward.end.fill")
+                            .font(.system(size: 8.5, weight: .semibold))
+                            .foregroundColor(Color.white.opacity(0.76))
+                            .frame(width: 24, height: 24)
+                            .background(Color.white.opacity(0.07))
+                            .clipShape(Circle())
+                            .overlay(Circle().stroke(hairSoft, lineWidth: 0.8))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Next movement (N or →)")
+                    .padding(.leading, 4)
                 }
             }
 
@@ -417,10 +434,15 @@ final class StudioNSWindow: NSWindow {
             }
         }
         switch chars.lowercased() {
-        case "1", "2", "3", "4", "5", "6", "7": AppState.shared.selectFocusMode(number: Int(chars) ?? 0); return
+        case "1", "2", "3", "4", "5", "6": AppState.shared.selectFocusMode(number: Int(chars) ?? 0); return
         case " ": AppState.shared.togglePlayOrStartFocus(); return
+        case "n": AppState.shared.advanceSuiteMovement(); return
         case "m": AppState.shared.toggleSystemMute(); return
         default: break
+        }
+        if event.keyCode == 124 { // Right arrow: glide to next movement
+            AppState.shared.advanceSuiteMovement()
+            return
         }
         if event.keyCode == 53, styleMask.contains(.fullScreen) { // Esc
             toggleFullScreen(nil)

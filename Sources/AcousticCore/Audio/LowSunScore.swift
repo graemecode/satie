@@ -11,29 +11,43 @@ import Foundation
 /// - Hats drop out in the second half of every 8th bar to reset attention.
 /// - No voice-like sounds; one sparse, hook-free electric-piano motif at most.
 extension SatieScore {
-    // 16th-step hat accents: strong 8ths, softer off-16ths (a generic shaker feel)
-    private static let hatAccent: [Double] = [0.92, 0.55, 0.78, 0.60, 0.95, 0.52, 0.76, 0.58, 0.90, 0.50, 0.75, 0.60, 0.97, 0.55, 0.78, 0.62]
+    // 16th-step hat accents: dancing push-pull contour (strong quarter/8th anchor, quiet ghost 16ths)
+    private static let hatAccent: [Double] = [0.90, 0.34, 0.72, 0.40, 0.94, 0.30, 0.70, 0.38, 0.88, 0.32, 0.72, 0.42, 0.96, 0.34, 0.74, 0.44]
 
-    // Kick patterns (16th steps). Picked per 8-bar section, so each holds long enough to groove.
-    private static let kickPatterns: [[Int]] = [
-        [0, 10],
-        [0, 7, 10],
-        [0, 6, 10, 15],
-        [0, 3, 10],
+    // Kick patterns (16th steps): bar A (primary) and bar B (call-and-response 2-bar phrasing)
+    private static let kickPatterns: [([Int], [Int])] = [
+        ([0, 10],         [0, 7, 10]),
+        ([0, 7, 10],      [0, 10, 14]),
+        ([0, 6, 10],      [0, 3, 10, 15]),
+        ([0, 3, 10],      [0, 10]),
     ]
     // Electric-piano comp rhythms: (step, length in 16ths, velocity scale)
     private static let compPatterns: [[(Int, Int, Double)]] = [
-        [(0, 6, 1.0), (6, 2, 0.72), (10, 4, 0.86)],
-        [(2, 4, 0.92), (10, 6, 0.88)],
-        [(0, 3, 0.95), (3, 2, 0.70), (8, 2, 0.80), (11, 5, 0.86)],
-        [(0, 8, 1.0), (14, 2, 0.74)],
+        [(0, 8, 0.96), (10, 5, 0.80)],
+        [(0, 6, 0.94), (6, 3, 0.68), (10, 5, 0.84)],
+        [(2, 5, 0.88), (10, 6, 0.84)],
+        [(0, 9, 0.96), (14, 2, 0.70)],
     ]
-    // Bass patterns: (step, length in 16ths, degree) where degree 0 = root, 7 = fifth, 12 = octave, 10 = flat seventh
+    // Melodic Dorian bass patterns: (step, length in 16ths, semitone offset from root; chord-snapped to D Dorian)
     private static let bassPatterns: [[(Int, Int, Int)]] = [
-        [(0, 5, 0), (6, 2, 0), (10, 3, 7), (14, 2, 12)],
-        [(0, 3, 0), (3, 2, 12), (8, 4, 0), (13, 2, 10)],
-        [(0, 7, 0), (8, 2, 7), (11, 4, 0)],
-        [(0, 2, 0), (2, 3, 0), (7, 2, 7), (10, 4, 0), (14, 2, 10)],
+        [(0, 5, 0), (6, 2, 0), (10, 3, 7), (14, 2, 10)],
+        [(0, 3, 0), (3, 2, 12), (8, 4, 0), (12, 2, 7), (14, 2, 9)],
+        [(0, 6, 0), (7, 2, 3), (10, 4, 7), (14, 2, 12)],
+        [(0, 4, 0), (5, 2, 5), (8, 3, 7), (11, 3, 10), (14, 2, 7)],
+    ]
+
+    // Soulful Roy Ayers / Mulatu-style D-Dorian call-and-response vibraphone phrases (bar-indexed across 32-bar form).
+    // Each entry: (16th step, MIDI note strictly in D Dorian [D, E, F, G, A, B, C], length in 16ths).
+    // Generous rests keep it hypnotic furniture music rather than a busy lead.
+    private static let lowSunLeadPhrases: [[(Int, Int, Int)]] = [
+        [], [], [(10, 69, 4), (14, 72, 2)], [(0, 74, 8)],                                  // A: A4 C5 -> D5
+        [], [(6, 76, 4), (10, 74, 4)], [(0, 72, 6), (10, 69, 4)], [],                      // E5 D5 -> C5 A4
+        [], [(4, 72, 4), (10, 76, 4)], [(0, 74, 6), (8, 72, 4)], [(0, 69, 8)],             // C5 E5 -> D5 C5 -> A4
+        [], [(10, 67, 4), (14, 69, 2)], [(0, 71, 6), (10, 69, 4)], [],                     // G4 A4 -> B4(Dorian 6!) A4
+        [], [(2, 74, 4), (8, 76, 4), (12, 79, 4)], [(0, 76, 6), (10, 74, 4)], [],          // B: D5 E5 G5 -> E5 D5
+        [(4, 72, 4), (10, 74, 4)], [(0, 76, 8)], [(6, 74, 4), (10, 71, 6)], [],            // C5 D5 -> E5 -> D5 B4
+        [], [(4, 76, 4), (10, 74, 4)], [(0, 72, 6), (8, 69, 4)], [(0, 67, 8)],             // E5 D5 -> C5 A4 -> G4
+        [], [(10, 69, 4), (14, 71, 2)], [(0, 69, 8)], [],                                  // A4 B4 -> A4 settle
     ]
 
     /// 0 = beatless, 1 = light, 2 = full
@@ -46,8 +60,6 @@ extension SatieScore {
             energy = barIndex < 4 ? 0 : 1 // intro: keys and bass first, then a light kit
         } else if pass % 12 == 11 && section >= 2 {
             energy = 0 // beatless breakdown, 16 bars every ~17 minutes
-        } else if SoundCandidate.isOn && pass % 12 == 5 && section == 3 {
-            energy = 0 // New: a second, shorter beatless stretch (8 bars) halfway between breakdowns
         } else if arcPass == 0 || (arcPass == 3 && section == 3) {
             energy = 1
         } else {
@@ -87,53 +99,55 @@ extension SatieScore {
         // Energy: 0 = beatless, 1 = light, 2 = full
         let sectionSerial = barIndex / 8
         let energy = lowSunEnergy(barIndex: barIndex, intensity: intensity)
-        // New: after the intro or a beatless stretch the kit fades back in across its first bar
-        let drumsReturning = SoundCandidate.isOn && energy > 0 && barIndex > 0 && lowSunEnergy(barIndex: barIndex - 1, intensity: intensity) == 0
-        func drumFade(_ step: Int) -> Double { drumsReturning ? 0.45 + 0.55 * Double(step) / 15.0 : 1.0 }
-        let deep = intensity == .deep
 
         let patternSeed = (sectionSerial &* 2654435761) & 0x7fffffff
-        let kick = kickPatterns[patternSeed % kickPatterns.count]
+        let kickPair = kickPatterns[patternSeed % kickPatterns.count]
+        let kick = (bar % 2 == 0) ? kickPair.0 : kickPair.1
         let comp = compPatterns[(patternSeed / 7) % compPatterns.count]
         let bassPattern = bassPatterns[(patternSeed / 31) % bassPatterns.count]
         let barInSection = bar % 8
         let isResetBar = barInSection == 7
+        let isTurnaroundBar = (barInSection == 3 || barInSection == 7)
         let lastBarOfChord = bar % 2 == 1
 
         // Drums
         if energy > 0 {
             for step in kick {
-                let v = step == 0 ? 0.92 : 0.74
+                let v = step == 0 ? 0.92 : (step >= 14 ? 0.56 : 0.72)
                 bells.append(ScoredBellEvent(kind: .drum, at: max(0, stepTime(step) + drift), midi: GrooveDrum.kick.rawValue,
-                                             duration: 0.3, velocity: v * rng.between(0.92, 1.0) * drumFade(step), level: 1.0, pan: 0))
+                                             duration: 0.25, velocity: v * rng.between(0.92, 1.0), level: 1.0, pan: 0))
             }
             let backbeat: GrooveDrum = energy == 2 ? .snare : .rim
             for step in [4, 12] {
                 bells.append(ScoredBellEvent(kind: .drum, at: stepTime(step) + snareLate + drift, midi: backbeat.rawValue,
-                                             duration: 0.2, velocity: rng.between(0.78, 0.9) * drumFade(step), level: 1.0, pan: 0.08))
+                                             duration: 0.18, velocity: rng.between(0.76, 0.88), level: 1.0, pan: 0.06))
             }
             if energy == 2 {
-                // Ghost notes before the backbeat, varied per bar
-                for step in [3, 11, 15] where rng.nextUnit() < (step == 15 ? 0.25 : 0.45) {
+                // Ghost notes before the backbeat + gentle 4-bar turnaround lift
+                for step in [3, 11, 15] where rng.nextUnit() < (step == 15 ? (isTurnaroundBar ? 0.65 : 0.22) : 0.42) {
                     bells.append(ScoredBellEvent(kind: .drum, at: stepTime(step) + snareLate + drift, midi: GrooveDrum.ghostSnare.rawValue,
-                                                 duration: 0.12, velocity: rng.between(0.2, 0.32), level: 1.0, pan: 0.1))
+                                                 duration: 0.11, velocity: rng.between(0.18, 0.30), level: 1.0, pan: 0.08))
                 }
             }
-            // Hats: shaker 16ths at full energy, 8ths when light; drop the back half of every 8th bar
-            // New: after ~20 minutes, every other full section plays 8th-note hats instead of 16ths
-            let longSessionLighten = SoundCandidate.isOn && barIndex >= 440 && sectionSerial % 2 == 1
-            let hatSteps = (energy == 2 && !longSessionLighten) ? Array(0..<16) : [0, 2, 4, 6, 8, 10, 12, 14]
+            // Hats & percussion: real silky closed hi-hat on steady 8ths + warm cabasa on swung 16ths
+            let hatSteps = energy == 2 ? Array(0..<16) : [0, 2, 4, 6, 8, 10, 12, 14]
             for step in hatSteps {
                 if isResetBar && step >= 8 { continue }
                 let accent = hatAccent[step]
-                let v = accent * rng.between(0.82, 1.0) * (energy == 2 ? 0.8 : 0.7) * drumFade(step)
-                let kind: GrooveDrum = (step % 4 == 2 && energy == 2 && deep) ? .tightHat : .shaker
+                let v = accent * rng.between(0.84, 1.0) * (energy == 2 ? 0.78 : 0.68)
+                let kind: GrooveDrum
+                if energy == 2 {
+                    kind = (step % 2 == 0) ? .tightHat : .shaker
+                } else {
+                    kind = (step % 4 == 0) ? .tightHat : .shaker
+                }
                 bells.append(ScoredBellEvent(kind: .drum, at: stepTime(step) + drift, midi: kind.rawValue,
-                                             duration: 0.08, velocity: v, level: 1.0, pan: step % 2 == 0 ? -0.42 : 0.44))
+                                             duration: 0.06, velocity: v, level: 1.0,
+                                             pan: kind == .tightHat ? -0.34 : -0.18))
             }
-            if energy == 2 && bar % 2 == 1 && !isResetBar {
+            if energy == 2 && isTurnaroundBar && !isResetBar {
                 bells.append(ScoredBellEvent(kind: .drum, at: stepTime(14) + drift, midi: GrooveDrum.openHat.rawValue,
-                                             duration: 0.2, velocity: 0.55, level: 1.0, pan: 0.36))
+                                             duration: 0.35, velocity: 0.56, level: 1.0, pan: -0.34))
             }
         }
 
@@ -162,55 +176,61 @@ extension SatieScore {
             }
         }
 
-        // Electric piano comping: rootless voicing, inversion moves every 8 bars
-        // Lift the lowest notes an octave: the comp sits around middle C, where it reads clearly
+        // Electric piano comping: lush rootless voicings with 2-bar call-and-response and human 10ms roll
         var voicing = chord.held.map { ($0 < 58 ? $0 + 12 : $0) + shift }.sorted()
         if (sectionSerial % 3) == 1, let top = voicing.last { voicing.removeLast(); voicing.insert(top - 12, at: 0) }
         if (sectionSerial % 3) == 2, let low = voicing.first { voicing.removeFirst(); voicing.append(low + 12) }
-        let compRhythm = energy == 0 ? [(0, 14, 0.8)] : comp
+        let compRhythm: [(Int, Int, Double)] = (energy == 0)
+            ? [(0, 14, 0.78)]
+            : (lastBarOfChord ? [(0, 7, 0.88), (10, 5, 0.76)] : comp)
         for (hitIdx, hit) in compRhythm.enumerated() {
             let (step, len, vScale) = hit
-            let vel = 0.62 * vScale * rng.between(0.9, 1.0) * (energy == 0 ? 0.85 : 1.0)
+            let vel = 0.64 * vScale * rng.between(0.9, 1.0) * (energy == 0 ? 0.85 : 1.0)
             for (n, midi) in voicing.enumerated() {
-                // A few milliseconds of spread low to high, like a hand landing on the keys
-                let at = stepTime(step) + keysLate + drift + Double(n) * 0.004
+                // Organic human hand roll (10ms spread low-to-high) across a warm stereo keyboard image
+                let at = stepTime(step) + keysLate + drift + Double(n) * 0.010
                 bells.append(ScoredBellEvent(kind: .comp, at: max(0, at), midi: midi,
-                                             duration: Double(len) * sixteenth * 0.9,
-                                             velocity: vel * (n == voicing.count - 1 ? 1.0 : 0.9), level: 1.0,
-                                             pan: -0.48 + 0.32 * Double(n) + (hitIdx % 2 == 0 ? 0 : 0.06)))
+                                             duration: Double(len) * sixteenth * 0.95,
+                                             velocity: vel * (n == voicing.count - 1 ? 1.0 : 0.92), level: 1.0,
+                                             pan: -0.44 + 0.28 * Double(n) + (hitIdx % 2 == 0 ? -0.04 : 0.06)))
             }
         }
 
-        // Kalimba-like harp ostinato on a 5-bar cycle (incommensurate with the 8-bar phrases)
+        // Kalimba-like harp ostinato on a 5-bar cycle, panned gently right to balance the shaker
         if energy >= 1 && (barIndex % 5) < 3 && !isResetBar {
             let tones = [chord.figure[2], chord.figure[3], chord.figure[4], chord.figure[3]].map { $0 + 12 + shift }
             for (k, step) in [0, 3, 6, 9].enumerated() {
                 bells.append(ScoredBellEvent(kind: .glint, at: stepTime(step) + keysLate + drift, midi: tones[k],
-                                             duration: 0.5, velocity: 0.48, level: 0.03 * (0.7 + 0.3 * cyc7),
-                                             pan: k % 2 == 0 ? -0.45 : 0.45))
+                                             duration: 0.55, velocity: 0.45, level: 0.028 * (0.7 + 0.3 * cyc7),
+                                             pan: k % 2 == 0 ? 0.28 : 0.48))
             }
         }
 
-        // Sparse electric-piano motif: two or three chord tones, every other 4-bar phrase, never a hook
-        if energy == 2 && (bar / 4) % 2 == 1 && bar % 4 == 1 && rng.nextUnit() < 0.7 {
-            let pool = chord.figure.map { $0 + 12 + shift }.filter { $0 >= 69 && $0 <= 84 }
-            if !pool.isEmpty {
-                let count = 2 + rng.nextInt(2)
-                var step = 2 + 2 * rng.nextInt(3)
-                for _ in 0..<count where step < 16 {
-                    bells.append(ScoredBellEvent(kind: .melody, at: stepTime(step) + keysLate + drift,
-                                                 midi: pool[rng.nextInt(pool.count)], duration: 2.0 * sixteenth * 2,
-                                                 velocity: rng.between(0.55, 0.7), level: 0.07 * (0.8 + 0.2 * cyc13),
-                                                 pan: 0.22))
-                    step += 3 + rng.nextInt(3)
+        // Soulful Roy Ayers-style D-Dorian vibraphone call-and-response phrases (always strictly in D Dorian)
+        let phraseActive = (barIndex >= 4) && (pass == 0 || pass % 3 != 2 || ((bar / 4 + pass) % 2 == 0))
+        if phraseActive && (pass == 0 || rng.nextUnit() >= 0.18) {
+            let phrase = lowSunLeadPhrases[bar % lowSunLeadPhrases.count]
+            let dorian: Set<Int> = [2, 4, 5, 7, 9, 11, 0]
+            // The phrase is fixed but the harmony under it moves (the oracle reorders chords on later passes),
+            // so any note that isn't a tone of this bar's chord moves to the nearest one (e.g. never B over Fmaj9)
+            let chordPCs = Set((chord.figure + chord.held).map { (($0 % 12) + 12) % 12 })
+            for (step, rawMidi, len) in phrase {
+                var m = rawMidi
+                // On Pass 1+ occasionally lift a low phrase note cleanly within Dorian register
+                if pass > 0 && m <= 71 && rng.nextUnit() < 0.12 { m += 12 }
+                guard dorian.contains(((m % 12) + 12) % 12) else { continue }
+                if !chordPCs.contains(((m % 12) + 12) % 12) {
+                    for d in [-1, 1, -2, 2, -3, 3] where chordPCs.contains((((m + d) % 12) + 12) % 12) { m += d; break }
                 }
+                let midi = m + shift
+                bells.append(ScoredBellEvent(kind: .melody, at: stepTime(step) + keysLate + drift + 0.008,
+                                             midi: midi, duration: Double(len) * sixteenth * 1.15,
+                                             velocity: rng.between(0.62, 0.80),
+                                             level: 0.088 * (0.82 + 0.18 * cyc13),
+                                             pan: 0.32))
             }
         }
 
-        // Occasional high glint
-        if energy >= 1 && rng.nextUnit() < 0.22 + 0.12 * cyc5 {
-            bells.append(ScoredBellEvent(kind: .glint, at: rng.between(0.0, barLen * 0.9), midi: glints[rng.nextInt(glints.count)] + shift,
-                                         duration: 0.3, velocity: 0.3, level: 0.014, pan: rng.between(-0.7, 0.7)))
-        }
+        // Random off-grid high glints removed (the rhythmic harp ostinato above provides organic shimmer on the beat).
     }
 }

@@ -491,7 +491,7 @@ final class AcousticMetalView: NSView {
         let screenMax = win.screen?.maximumFramesPerSecond ?? 60
         let preset = state.preset
         let proc = ProcessInfo.processInfo
-        let isPingPong = (preset == .phosphor || preset == .liquid)
+        let isPingPong = (preset == .phosphor || preset == .liquid || preset == .velvet)
         let activeCap: Int
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             activeCap = 15
@@ -518,7 +518,7 @@ final class AcousticMetalView: NSView {
 
         if preset != lastPreset {
             lastPreset = preset
-            if preset == .phosphor || preset == .liquid {
+            if preset == .phosphor || preset == .liquid || preset == .velvet {
                 clearPingPongTextures()
             }
         }
@@ -634,7 +634,7 @@ final class AcousticMetalView: NSView {
                 enc.endEncoding()
             }
 
-        case .phosphor, .liquid:
+        case .phosphor, .liquid, .velvet:
             ensurePingPongTextures(size: size)
             let nextIndex = 1 - pingIndex
             if let prevTex = pingPongTextures[pingIndex], let dstTex = pingPongTextures[nextIndex] {

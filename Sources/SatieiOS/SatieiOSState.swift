@@ -52,10 +52,15 @@ final class SatieiOSState: ObservableObject {
     }
 
     @Published var isFocusPlaying: Bool = false
+    @Published var currentMovement: FocusSoundscape = .focus
     @Published var flowMinutes: Int = 0
     @Published var flowRemainingSeconds: Double? = nil
     @Published var isForeground: Bool = true
     private(set) var liveBreathBPM: Double = 5.5
+
+    var activeDisplayMode: FocusSoundscape {
+        (isFocusPlaying && focusMode.isSuite) ? currentMovement : focusMode
+    }
 
     private(set) var snapshot: AcousticSnapshot = .empty
 
@@ -85,6 +90,7 @@ final class SatieiOSState: ObservableObject {
         let initialMode = settings.focusMode
         self.preset = VisualPreset.paired(for: initialMode)
         self.focusMode = initialMode
+        self.currentMovement = initialMode
         self.flowMinutes = settings.flowMinutes
         self.mixWithOthers = settings.mixWithOthers
         self.circadianOverride = settings.circadianOverride
@@ -142,25 +148,35 @@ final class SatieiOSState: ObservableObject {
         if let mins = durationMinutes {
             setFlowMinutes(mins)
         }
+        let channel = mode.canonicalChannel
+        let requestedMovement: FocusSoundscape? = (mode != channel) ? mode : nil
         if isFocusPlaying {
-            if focusMode != mode {
-                focusMode = mode
-                syncNowPlaying()
+            if focusMode != channel {
+                focusMode = channel
             }
+            if let requestedMovement {
+                focusSound.selectMovement(requestedMovement)
+            }
+            syncCurrentMovementFromEngine(forceNowPlaying: true)
             return
         }
-        toggleFocusSound(mode)
+        toggleFocusSound(channel)
+        if let requestedMovement, isFocusPlaying {
+            focusSound.selectMovement(requestedMovement)
+            syncCurrentMovementFromEngine(forceNowPlaying: true)
+        }
     }
 
     func toggleFocusSound(_ mode: FocusSoundscape) {
+        let channel = mode.canonicalChannel
         performHaptic(strong: !isFocusPlaying)
-        if isFocusPlaying && focusMode == mode {
+        if isFocusPlaying && focusMode == channel {
             stopFocusSound()
             return
         }
-        focusMode = mode
+        focusMode = channel
         focusSound.setCircadianPhase(effectiveCircadianPhase)
-        let started = focusSound.start(mode: mode)
+        let started = focusSound.start(mode: channel)
         guard started else {
             isFocusPlaying = false
             stopHousekeeping()
@@ -171,6 +187,9 @@ final class SatieiOSState: ObservableObject {
         }
 
         isFocusPlaying = true
+        currentMovement = focusSound.currentMovement
+        let targetVisual = VisualPreset.paired(for: activeDisplayMode)
+        if preset != targetVisual { preset = targetVisual }
         if flowMinutes > 0 {
             if flowEndDate == nil {
                 let dur = Double(flowMinutes * 60)
@@ -207,6 +226,8 @@ final class SatieiOSState: ObservableObject {
         } else {
             toggleFocusSound(session.mode)
         }
+        // Pick up the same movement the other device was playing
+        if let movement = session.movement { selectSuiteMovement(movement) }
     }
 
     func stopFocusSound() {
@@ -232,15 +253,16 @@ final class SatieiOSState: ObservableObject {
     }
 
     private func syncLiveActivity() {
-        handoff.update(isFocusPlaying ? SatieHandoff(mode: focusMode, flowMinutes: flowMinutes, endDate: flowEndDate) : nil)
+        // The Lock Screen, Handoff and the Watch show the movement you're hearing (Creek), not just the channel (Focus)
+        handoff.update(isFocusPlaying ? SatieHandoff(mode: focusMode, movement: activeDisplayMode, flowMinutes: flowMinutes, endDate: flowEndDate) : nil)
         liveActivity.sync(
-            mode: focusMode,
+            mode: activeDisplayMode,
             isPlaying: isFocusPlaying,
             endDate: flowEndDate,
             breathBPM: liveBreathBPM,
             isNight: effectiveCircadianPhase == .night
         )
-        SatieWatchBridge.shared.pushState(mode: focusMode, isPlaying: isFocusPlaying)
+        SatieWatchBridge.shared.pushState(mode: activeDisplayMode, isPlaying: isFocusPlaying)
     }
 
     func setFlowMinutes(_ minutes: Int) {
@@ -329,12 +351,66 @@ final class SatieiOSState: ObservableObject {
         UIApplication.shared.isIdleTimerDisabled = wantsScreenAwake && isFocusPlaying && isForeground
     }
 
+    func advanceSuiteMovement() {
+        performHaptic()
+        if !isFocusPlaying {
+            toggleFocusSound(focusMode)
+        } else {
+            focusSound.advanceMovement()
+            syncCurrentMovementFromEngine(forceNowPlaying: true)
+        }
+    }
+
+    func retreatSuiteMovement() {
+        guard isFocusPlaying else { return }
+        performHaptic()
+        focusSound.retreatMovement()
+        syncCurrentMovementFromEngine(forceNowPlaying: true)
+    }
+
+    func selectSuiteMovement(_ movement: FocusSoundscape) {
+        let channel = movement.canonicalChannel
+        performHaptic()
+        if !isFocusPlaying || focusMode != channel {
+            if isFocusPlaying {
+                focusMode = channel
+            } else {
+                toggleFocusSound(channel)
+            }
+        }
+        guard isFocusPlaying else { return }
+        focusSound.selectMovement(movement)
+        syncCurrentMovementFromEngine(forceNowPlaying: true)
+    }
+
+    private func syncCurrentMovementFromEngine(forceNowPlaying: Bool = false) {
+        let mov = focusSound.currentMovement
+        let changed = (mov != currentMovement)
+        if changed {
+            currentMovement = mov
+        }
+        if isFocusPlaying {
+            let targetVisual = VisualPreset.paired(for: activeDisplayMode)
+            if preset != targetVisual {
+                preset = targetVisual
+            }
+        }
+        if changed || forceNowPlaying {
+            syncNowPlaying()
+            syncLiveActivity()
+        }
+    }
+
     /// Paused stays in Now Playing (marked paused) so AirPods, the Lock Screen and media keys can resume it.
     private func syncNowPlaying() {
+        let active = activeDisplayMode
+        let subtitle = (isFocusPlaying && focusMode.isSuite)
+            ? "\(focusMode.shortLabel) · \(active.subtitle)"
+            : active.subtitle
         nowPlaying.update(
             isPlaying: isFocusPlaying,
-            title: focusMode.title,
-            subtitle: focusMode.subtitle
+            title: active.title,
+            subtitle: subtitle
         )
     }
 
@@ -352,10 +428,21 @@ final class SatieiOSState: ObservableObject {
                 self?.togglePlayOrPause()
             },
             onNext: { [weak self] in
-                self?.cycleFocusMode(forward: true)
+                guard let self else { return }
+                if self.isFocusPlaying && self.focusMode.autoAdvancesSuite {
+                    self.advanceSuiteMovement()
+                } else {
+                    self.cycleFocusMode(forward: true)
+                }
             },
             onPrevious: { [weak self] in
-                self?.cycleFocusMode(forward: false)
+                guard let self else { return }
+                // Mirror Next: inside a playing suite, step back a movement; otherwise change channel
+                if self.isFocusPlaying && self.focusMode.autoAdvancesSuite {
+                    self.retreatSuiteMovement()
+                } else {
+                    self.cycleFocusMode(forward: false)
+                }
             }
         )
     }
@@ -435,6 +522,7 @@ final class SatieiOSState: ObservableObject {
             return
         }
         focusSound.setCircadianPhase(effectiveCircadianPhase)
+        syncCurrentMovementFromEngine()
         refreshCountdownFromWallClock()
     }
 

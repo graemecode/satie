@@ -2,10 +2,8 @@ import AcousticCore
 import AppKit
 import SwiftUI
 
-// Satie Lab: a developer-only listening room. Play any world on the real engine, jump to its
-// sections, and leave a rating, tags and a note. Notes land in Lab/feedback.jsonl with the world,
-// the moment and the exact build, so the next iteration can act on them. Never shipped.
-// Run with scripts/lab.sh.
+// Satie Lab: a curated developer listening room. Play any world on the real engine,
+// audition newly upgraded movements first, step through multi-movement suites, and log notes.
 
 @main
 struct SatieLabApp: App {
@@ -17,10 +15,10 @@ struct SatieLabApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Satie Lab") {
+        WindowGroup("Satie Lab · Listening Room") {
             LabView()
                 .environmentObject(lab)
-                .frame(minWidth: 860, minHeight: 600)
+                .frame(minWidth: 900, minHeight: 620)
         }
         .windowResizability(.contentMinSize)
     }
@@ -33,6 +31,8 @@ struct LabNote: Codable, Identifiable {
     var time: Date
     var build: String
     var world: String
+    /// The channel the movement was heard in, when `world` is one movement of a suite
+    var channel: String?
     var worldTitle: String
     var bar: Int
     var markedBar: Int?
@@ -46,12 +46,20 @@ struct LabNote: Codable, Identifiable {
     var note: String
 }
 
+struct LabRowItem: Identifiable {
+    let mode: FocusSoundscape
+    let badge: String?
+    let caption: String
+    var id: String { "\(mode.rawValue)-\(badge ?? "")" }
+}
+
 @MainActor
 final class LabModel: ObservableObject {
     let engine: FocusSoundEngine
     private let ring = StereoRingBuffer()
 
-    @Published var world: FocusSoundscape = .groove
+    @Published var world: FocusSoundscape = .soirDete
+    @Published var currentMovement: FocusSoundscape = .soirDete
     @Published var playing = false
     @Published var timeOfDay: CircadianPhase = .afternoon { didSet { engine.setCircadianPhase(timeOfDay) } }
     @Published var telemetry = ScoreTelemetry.empty
@@ -63,13 +71,35 @@ final class LabModel: ObservableObject {
     @Published var draftTags: Set<String> = []
     @Published var draftRating: Int?
     @Published var markedBar: Int?
-    /// "Current" is what ships; "New" is the candidate under test.
-    @Published var useNew = false {
-        didSet {
-            SoundCandidate.isOn = useNew
-            if engine.isPlaying { engine.jumpToBar(bar) } // recompose from here so the switch is heard now
-        }
-    }
+    @Published var showBenchmarks = false
+
+    static let featuredNew: [LabRowItem] = [
+        LabRowItem(mode: .creek,        badge: "NEW",      caption: "Yoshimura GREEN · rosewood marimba, vibe & flute"),
+        LabRowItem(mode: .mossGarden,   badge: "NEW",      caption: "Yoshimura GREEN · glassy bell chords & felt piano"),
+        LabRowItem(mode: .soirDete,     badge: "NEW",      caption: "Piano, harp, solo flute, clarinet & violins"),
+        LabRowItem(mode: .velvet,       badge: "NEW",      caption: "Renee's pick · 68 BPM 12/8 + Harmon-mute horn"),
+        LabRowItem(mode: .nightDrive,   badge: "NEW",      caption: "122 BPM · RÜFÜS × Fred again.. piano house"),
+        LabRowItem(mode: .blackCircuit, badge: "NEW",      caption: "126 BPM · Reznor × Joy Orbison dark 2-step"),
+        LabRowItem(mode: .groove,       badge: "UPGRADED", caption: "Low Sun · real CC0 drums & upright contrabass"),
+        LabRowItem(mode: .pulse,        badge: "UPGRADED", caption: "Kinetic Pulse · real violins (no synthetic high note)"),
+    ]
+
+    static let suites: [LabRowItem] = [
+        LabRowItem(mode: .focus,  badge: "6-PART", caption: "Soft Light → Creek → Late Light → Moss → Soir → Loops (~2.5m ea)"),
+        LabRowItem(mode: .pulse,  badge: "3-PART", caption: "Kinetic Pulse → Night Drive → Black Circuit (~2.5m ea)"),
+        LabRowItem(mode: .groove, badge: "2-PART", caption: "Low Sun → After Hours (day: Low Sun · night: After Hours)"),
+        LabRowItem(mode: .rain,   badge: "2-MODE", caption: "Rain & Glass · Still (holds chosen atmosphere steadily)"),
+        LabRowItem(mode: .drift,  badge: "5-PART", caption: "Gymnopédie → Debussy → Fauré → Gnossiennes → Préludes"),
+    ]
+
+    static let otherShipping: [LabRowItem] = [
+        LabRowItem(mode: .still, badge: nil, caption: "Zero-melody deep reading cocoon (inside RAIN)"),
+        LabRowItem(mode: .dive,  badge: nil, caption: "Breath pacer + post-matrix binaural meditation"),
+    ]
+
+    static let archiveBenchmarks: [FocusSoundscape] = [
+        .lateLight, .loops, .furniture, .gymnopedies, .gnossiennes, .sarabandes, .debussy, .faure, .scriabin,
+    ]
 
     static let tagChoices = [
         "Love it", "Would keep this on", "Good for deep work", "Groove feels good",
@@ -84,13 +114,13 @@ final class LabModel: ObservableObject {
 
     init() {
         engine = FocusSoundEngine(ringBuffer: ring)
-        // Sources/SatieLab/SatieLabApp.swift -> repository root
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         feedbackURL = root.appendingPathComponent("Lab/feedback.jsonl")
         build = Bundle.main.object(forInfoDictionaryKey: "SatieLabBuild") as? String ?? "dev"
         try? FileManager.default.createDirectory(at: feedbackURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         loadNotes()
         engine.setVolume(0.75)
+        engine.setMode(.soirDete)
         timeOfDay = CircadianPhase.current()
         timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -103,6 +133,7 @@ final class LabModel: ObservableObject {
         lastTick = now
         telemetry = engine.scoreTelemetry
         pieceTitle = engine.currentPieceTitle
+        currentMovement = engine.isPlaying ? engine.currentMovement : world
         playing = engine.isPlaying
         let rms = ring.recentRMS(frameCount: 9600)
         levelDB = rms > 0 ? 20 * log10(rms) : -80
@@ -110,48 +141,120 @@ final class LabModel: ObservableObject {
 
     var bar: Int { telemetry.pass * 32 + telemetry.barInForm }
 
-    var sectionLabel: String {
-        if !pieceTitle.isEmpty { return pieceTitle }
-        guard world == .groove else { return "Pass \(telemetry.pass + 1), section \(telemetry.barInForm / 8 + 1) of 4" }
-        let pass = telemetry.pass, section = telemetry.barInForm / 8
-        if bar < 4 { return "Intro: keys only" }
-        if bar < 8 { return "Intro: light kit" }
-        if pass % 12 == 11 && section >= 2 { return "Breakdown, no drums" }
-        if pass % 4 == 0 || (pass % 4 == 3 && section == 3) { return "Light section" }
-        return "Full groove"
+    var activeTitle: String {
+        if world.isSuite && playing {
+            let list = world.suiteMovements
+            let idx = (list.firstIndex(of: currentMovement) ?? 0) + 1
+            return "\(currentMovement.title)  (\(world.shortLabel) \(idx)/\(list.count))"
+        }
+        return world.title
     }
 
-    /// What the New version changes in each world, so you know what to listen for.
-    var whatsNew: String {
-        switch world {
-        case .focus: return "New: the full melody plays on the first pass and every fourth pass; in between it continues as a quiet whisper, so it never snaps back in. The arpeggio breathes a little more outside the climax. Try Second or Third pass."
-        case .pulse: return "New: after the first pass the arpeggio rotates between full, open and sparse by section, and every third pass ends with an 8-bar breath. The fast pad tremolo fades after 20 minutes. Try Third pass and 25 minutes in."
-        case .rain: return "New: the rain is a real, audible bed (it was ~30 dB under the instruments) and the pad is a little fuller, so it swells half as much (6.3 → 3.3 LU)."
-        case .still: return "New: about every 4 minutes, a soft two-note glow rises and fades, so it never goes fully static."
-        case .groove: return "New: a second, 8-bar beatless break halfway between breakdowns; the drums fade back in over a bar after every break instead of snapping on; after 20 minutes every other full section uses lighter 8th-note hats. Try Short break and 25 minutes in."
-        case .drift: return "New: its rests keep one soft note on the downbeat instead of going silent, so the piano never drops out."
-        case .dive: return "No changes in New for this world."
-        case .lateLight: return "A new piece built like Soft Light: 32 bars in F major at 68 BPM, a descending B♭maj9–Am7–Gm9–Fmaj7 line, a written melody, a continuous arpeggio and strings that swell into the middle. Compare it with Soft Light."
-        case .soirDete: return "Winner of 12 synthesized Impressionist candidates graded against the 21 MIDI files in samples/impressionist/: 32 bars in E♭ major (A♭ Lydian) at 62 BPM, mediant/whole-step 9th & #11 harmony, written quote-free melody, felt piano + concert harp + soft vibe arabesques and bowed cello."
-        case .loops: return "Six short piano phrases in Satie's harmony, each repeating on its own loop (17 to 37 seconds), so they drift into new combinations for hours, over a soft floor that never stops. Every few minutes one loop swaps to another phrase. Tell me which phrases you love or would cut."
-        case .furniture: return "Your verdict: a knockoff of Gymnopédie. Kept only for comparison. New music composed endlessly in Satie's language: his harmony, voicings, accompaniment and melodic habits, measured from his scores, never one of his pieces (any run that matches his melodies is rewritten). Compare it with the real Gymnopédies below."
-        case .gymnopedies, .gnossiennes, .sarabandes, .debussy, .faure, .scriabin: return "Benchmark: the composer's own pieces, played endlessly (Lab only, never shipped). Current and New are the same."
+    var sectionLabel: String {
+        if !pieceTitle.isEmpty { return pieceTitle }
+        let m = heardWorld
+        switch m {
+        case .creek:
+            switch telemetry.barInForm / 8 {
+            case 0: return "A · Sunlit Creek (marimba & vibraphone)"
+            case 1: return "A' · Water Ripples (harp & solo flute)"
+            case 2: return "B · Lydian Bloom (full sunlit canopy)"
+            default: return "A'' · Creek Settle"
+            }
+        case .mossGarden:
+            switch telemetry.barInForm / 8 {
+            case 0: return "A · Morning Mist (glassy bells & piano)"
+            case 1: return "A' · Moss & Reed (clarinet horizon)"
+            case 2: return "B · Green Stillness (wine glass & swells)"
+            default: return "A'' · Quiet Rest"
+            }
+        case .soirDete:
+            switch telemetry.barInForm / 8 {
+            case 0: return "A · Crépuscule (rolled chords & clarinet)"
+            case 1: return "A' · Reflets dans l'eau (water ripples)"
+            case 2: return "B · Jardin Féerique (harp sweeps & solo flute)"
+            default: return "A'' · Nuit d'Été (dusk settle)"
+            }
+        case .velvet:
+            if bar < 2 { return "Intro · Rhodes only" }
+            if bar < 4 { return "Intro · cross-stick & bass" }
+            return telemetry.barInForm / 8 == 0 ? "Smoky cross-stick pocket" : "Full 12/8 midnight groove"
+        case .nightDrive:
+            return bar < 6 ? "Intro ramp" : (telemetry.barInForm / 8 == 2 ? "Euphoric peak + strings" : "4-on-the-floor piano house")
+        case .blackCircuit:
+            return bar < 4 ? "Intro pulse" : "Dark 2-step + Reznor motor bass"
+        case .groove:
+            if bar < 4 { return "Intro · keys & bass" }
+            if bar < 8 { return "Intro · cross-stick kit" }
+            return (telemetry.pass % 4 == 0) ? "Light cross-stick pocket" : "Full studio drum kit"
+        default:
+            return "Pass \(telemetry.pass + 1), section \(telemetry.barInForm / 8 + 1) of 4"
         }
     }
 
-    /// Places worth hearing in each world, as (label, bar).
+    var listeningGuide: String {
+        let m = heardWorld
+        switch m {
+        case .soirDete:
+            return "Listen for the rolled felt-piano opening, warm bass on every chord change, chalumeau clarinet in A', and the B-section climax (bar 17) where sweeping concert harp, violins, and Debussy solo flute answer the piano."
+        case .creek:
+            return "FOCUS Suite 2/6 — Hiroshi Yoshimura 'GREEN' inspired (84 BPM, G major / C Lydian): bubbling CC0 rosewood marimba water-drop ostinato, soft vibraphone chord petals, concert harp sunlight droplets, and whisper-soft solo flute breeze."
+        case .mossGarden:
+            return "FOCUS Suite 4/6 — Hiroshi Yoshimura 'GREEN' inspired (66 BPM, D major / G Lydian): slow-breathing glassy electric-bell chord swells, delicate velvet felt-piano replies, bowed crystal wine glasses, and warm chalumeau clarinet."
+        case .velvet:
+            return "Renee's midnight slow-burn (68 BPM 12/8 in F minor): heavy-lidded wooden cross-stick dragging behind the beat, upright contrabass pizzicato, syrupy Suitcase Rhodes, dark strings, and smoky CC0 Harmon-mute trumpet."
+        case .nightDrive:
+            return "PULSE Suite 2/3 (122 BPM A minor — RÜFÜS DU SOL × Fred again..): tight 4-on-the-floor club kick, ~5 dB sidechain pump on the lush pad & hall, syncopated dual-velocity upright piano stabs, rolling 16th bass, and rising strings."
+        case .blackCircuit:
+            return "PULSE Suite 3/3 (126 BPM F# minor — Trent Reznor × Joy Orbison): skippy 56%-swung UK 2-step kick/rim pocket, dark 8th-note pulsing analog bass, tense 3-against-4 felt-piano ostinato, and shadowy low cello."
+        case .groove:
+            return "Low Sun rebuilt with real round-robin CC0 acoustic drums (muted wool kick, vintage snare, ghost taps, cross-stick, closed/open hats, cabasa) and real upright contrabass pizzicato beneath the Suitcase Rhodes & vibraphone."
+        case .pulse:
+            return "Kinetic Pulse (PULSE Suite 1/3): synthetic high note replaced by a real Violin Section + Solo Violin duet and warm concert harp/vibe. Click 'Next movement ›' to glide cleanly into Night Drive → Black Circuit."
+        case .focus:
+            return "Soft Light (FOCUS Suite 1/6, ~2.5 min per movement): dual-velocity pp/mf upright piano. Glides automatically via 1-bar common-tone Ma bridges: Soft Light → Creek → Late Light → Moss Garden → Soir d'Été → Loops."
+        case .drift:
+            return "Gymnopédie (NIGHT Suite 1/5, ~2.5 min per movement): felt upright + cello & solo violin. Click 'Next movement ›' to glide through Clair de Lune → Pavane → Gnossiennes → Préludes."
+        case .rain:
+            return "Audible non-repeating Kyoto rain field (zero 18.5s loop seam) cradling soft vibraphone, harp, and friction wine glasses."
+        case .still:
+            return "Zero-melody suspended study cocoon with subtle velvet brown noise."
+        case .dive:
+            return "Guided 8.5 → 5.5 bpm breath pacer with post-matrix binaural beats and stochastic rain."
+        case .lateLight:
+            return "FOCUS Suite 3/6: F major at 68 BPM with descending Bbmaj9–Am7–Gm9–Fmaj7 line and dual-velocity pp/mf piano."
+        case .loops:
+            return "FOCUS Suite 6/6: Six piano phrases on unequal prime loops, warmer with dual-velocity pp/mf upright piano."
+        default:
+            return "Repertoire benchmark / Lab study piece."
+        }
+    }
+
+    /// The movement being heard: the world itself, or the current movement of a suite channel.
+    var heardWorld: FocusSoundscape { world.isSuite && playing ? currentMovement : world }
+
     var jumps: [(String, Int)] {
-        let perMinute = 60.0 / SatieScore.secondsPerBar(for: world)
-        let minutes = { (m: Double) in Int(m * perMinute) }
+        let world = heardWorld
         if SatieRepertoire.collection(for: world) != nil {
             return SatieRepertoire.pieceStarts(for: world).map { ($0.0, max(1, $0.1)) }
         }
         switch world {
+        case .creek:
+            return [("Sunlit Marimba", 0), ("Flute Breeze", 8), ("Lydian Bloom", 16), ("Settle", 24), ("Pass 2", 32)]
+        case .mossGarden:
+            return [("Glassy Bells", 0), ("Clarinet Horizon", 8), ("Green Stillness", 16), ("Quiet Rest", 24), ("Pass 2", 32)]
+        case .soirDete:
+            return [("Crépuscule", 0), ("Water + Clarinet", 8), ("Harp + Flute Climax", 16), ("Dusk Settle", 24), ("Pass 2", 32)]
+        case .velvet:
+            return [("Intro", 0), ("Smoky Horn", 4), ("Full 12/8 Groove", 12), ("Middle Swell", 16), ("Pass 2", 32)]
+        case .nightDrive:
+            return [("Intro", 0), ("House Drop", 6), ("Full + Strings", 16), ("Peak Lift", 20), ("Pass 2", 32)]
+        case .blackCircuit:
+            return [("Intro", 0), ("2-Step Drop", 4), ("Reznor Motor", 12), ("Dark Climax", 16), ("Pass 2", 32)]
         case .groove:
-            return [("Start", 0), ("Full groove", 40), ("Light section", 128), ("Short break", 5 * 32 + 22),
-                    ("Breakdown", 11 * 32 + 14), ("25 minutes in", minutes(25))]
+            return [("Start", 0), ("Light Kit", 8), ("Full Studio Kit", 36), ("Pass 2", 64)]
         default:
-            return [("Start", 0), ("Second pass", 32), ("Third pass", 64), ("Fifth pass", 128), ("25 minutes in", minutes(25))]
+            return [("Start", 0), ("Middle", 16), ("Second pass", 32), ("Third pass", 64)]
         }
     }
 
@@ -165,17 +268,34 @@ final class LabModel: ObservableObject {
         playing = engine.isPlaying
     }
 
-    func select(_ mode: FocusSoundscape) {
-        guard mode != world else { return }
+    func select(_ mode: FocusSoundscape, autoPlay: Bool = true) {
+        let changed = (mode != world)
         world = mode
-        listened = 0
-        markedBar = nil
-        engine.setMode(mode)
+        currentMovement = mode
+        if changed {
+            listened = 0
+            markedBar = nil
+            engine.setMode(mode)
+        }
+        if autoPlay && !engine.isPlaying {
+            engine.start(mode: mode)
+            engine.setCircadianPhase(timeOfDay)
+            playing = engine.isPlaying
+        }
     }
 
     func jump(to target: Int) {
         if !engine.isPlaying { toggle() }
         engine.jumpToBar(target)
+    }
+
+    func nextMovement() {
+        if !engine.isPlaying {
+            engine.start(mode: world)
+            engine.setCircadianPhase(timeOfDay)
+        }
+        engine.advanceMovement()
+        currentMovement = engine.currentMovement
     }
 
     func mark() { markedBar = bar }
@@ -184,9 +304,10 @@ final class LabModel: ObservableObject {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty || !draftTags.isEmpty || draftRating != nil else { return }
         let note = LabNote(
-            time: Date(), build: build, world: world.rawValue, worldTitle: world.title,
+            time: Date(), build: build, world: heardWorld.rawValue,
+            channel: heardWorld == world ? nil : world.rawValue, worldTitle: activeTitle,
             bar: bar, markedBar: markedBar, section: sectionLabel, chord: pieceTitle.isEmpty ? telemetry.chordLabel : pieceTitle,
-            listenedSeconds: Int(listened), timeOfDay: timeOfDay.label, version: useNew ? "new" : "current",
+            listenedSeconds: Int(listened), timeOfDay: timeOfDay.label, version: build,
             rating: draftRating, tags: draftTags.sorted(), note: text
         )
         let enc = JSONEncoder()
@@ -222,7 +343,7 @@ struct LabView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            worldColumn.frame(width: 230)
+            worldColumn.frame(width: 278)
             Divider()
             VStack(spacing: 0) {
                 nowPlaying
@@ -234,42 +355,94 @@ struct LabView: View {
     }
 
     private var worldColumn: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Worlds").font(.headline).padding(.bottom, 4)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Listening Queue").font(.headline)
+                Spacer()
+                Text("\(FocusSoundEngine.loadedAcousticSampleCount) samples")
+                    .font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+            }
             ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
-            ForEach(FocusSoundscape.allCases) { mode in
-                if mode == .lateLight {
-                    Text("New, Lab only").font(.caption).foregroundStyle(.secondary).padding(.top, 8)
-                }
-                if mode == .gymnopedies {
-                    Text("Benchmarks: the real pieces").font(.caption).foregroundStyle(.secondary).padding(.top, 8)
-                }
-                Button { lab.select(mode) } label: {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(mode.title).fontWeight(lab.world == mode ? .semibold : .regular)
-                            Text(mode.subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                        }
-                        Spacer()
-                        if let r = lab.lastRating(for: mode) {
-                            Text("\(r)/5").font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                        }
+                VStack(alignment: .leading, spacing: 4) {
+                    sectionHeader("LISTEN FIRST · NEW & UPGRADED")
+                    ForEach(LabModel.featuredNew) { item in
+                        rowButton(item)
                     }
-                    .padding(.vertical, 6).padding(.horizontal, 8)
-                    .background(RoundedRectangle(cornerRadius: 7).fill(lab.world == mode ? Color.accentColor.opacity(0.18) : .clear))
-                    .contentShape(Rectangle())
+
+                    sectionHeader("MULTI-MOVEMENT SUITES")
+                        .padding(.top, 10)
+                    ForEach(LabModel.suites) { item in
+                        rowButton(item)
+                    }
+
+                    sectionHeader("OTHER SHIPPING")
+                        .padding(.top, 10)
+                    ForEach(LabModel.otherShipping) { item in
+                        rowButton(item)
+                    }
+
+                    DisclosureGroup("Benchmarks & Archive (\(LabModel.archiveBenchmarks.count))", isExpanded: $lab.showBenchmarks) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            ForEach(LabModel.archiveBenchmarks) { mode in
+                                rowButton(LabRowItem(mode: mode, badge: nil, caption: mode.subtitle))
+                            }
+                        }
+                        .padding(.top, 4)
+                    }
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 10)
                 }
-                .buttonStyle(.plain)
             }
-            }
-            }
-            Picker("Time of day", selection: $lab.timeOfDay) {
+            Divider()
+            Picker("Time", selection: $lab.timeOfDay) {
                 ForEach([CircadianPhase.morning, .afternoon, .night], id: \.self) { Text($0.label).tag($0) }
             }
-            Text("Build \(lab.build)").font(.caption2).foregroundStyle(.secondary)
+            .pickerStyle(.segmented)
         }
         .padding(14)
+    }
+
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 6)
+            .padding(.bottom, 2)
+    }
+
+    private func rowButton(_ item: LabRowItem) -> some View {
+        let selected = (lab.world == item.mode)
+        return Button { lab.select(item.mode, autoPlay: true) } label: {
+            HStack(alignment: .top, spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 5) {
+                        Text(item.mode.title)
+                            .fontWeight(selected ? .semibold : .regular)
+                            .lineLimit(1)
+                        if let badge = item.badge {
+                            Text(badge)
+                                .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                                .padding(.horizontal, 5).padding(.vertical, 1.5)
+                                .background(Capsule().fill(badge == "NEW" ? Color.accentColor.opacity(0.22) : Color.secondary.opacity(0.18)))
+                                .foregroundStyle(badge == "NEW" ? Color.accentColor : Color.secondary)
+                        }
+                    }
+                    Text(item.caption)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 2)
+                if let r = lab.lastRating(for: item.mode) {
+                    Text("\(r)/5").font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+                }
+            }
+            .padding(.vertical, 6).padding(.horizontal, 8)
+            .background(RoundedRectangle(cornerRadius: 7).fill(selected ? Color.accentColor.opacity(0.16) : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var nowPlaying: some View {
@@ -284,31 +457,36 @@ struct LabView: View {
                 .buttonStyle(.plain)
                 .keyboardShortcut("p", modifiers: .command)
                 .help("Play or pause (⌘P)")
+
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(lab.world.title).font(.title2).fontWeight(.semibold)
+                    Text(lab.activeTitle).font(.title2).fontWeight(.semibold)
                     Text(lab.pieceTitle.isEmpty ? "\(lab.sectionLabel) · bar \(lab.bar + 1) · \(lab.telemetry.chordLabel)" : "\(lab.pieceTitle) · bar \(lab.bar + 1)")
                         .foregroundStyle(.secondary)
                     Text("Listened \(Self.clock(lab.listened))").font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }
                 Spacer()
-                VStack(alignment: .trailing, spacing: 6) {
-                    Picker("", selection: $lab.useNew) {
-                        Text("Current").tag(false)
-                        Text("New").tag(true)
+                VStack(alignment: .trailing, spacing: 8) {
+                    if lab.world.isSuite {
+                        Button("Next movement ›") { lab.nextMovement() }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
                     }
-                    .pickerStyle(.segmented)
-                    .frame(width: 150)
-                    .help("Current is what ships. New is the candidate under test; switching keeps your place.")
                     meter
                 }
             }
-            if lab.useNew {
-                Text(lab.whatsNew).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
+
+            Text(lab.listeningGuide)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.08)))
+
             HStack(spacing: 6) {
-                Text("Jump to").foregroundStyle(.secondary)
+                Text("Jump to").font(.caption).foregroundStyle(.secondary)
                 ForEach(lab.jumps, id: \.1) { item in
                     Button(item.0) { lab.jump(to: item.1) }
+                        .controlSize(.small)
                 }
             }
         }
@@ -324,9 +502,9 @@ struct LabView: View {
         let norm = CGFloat(max(0, min(1, (lab.levelDB + 40) / 40)))
         return ZStack(alignment: .leading) {
             Capsule().fill(Color.secondary.opacity(0.2))
-            Capsule().fill(Color.green.opacity(0.8)).frame(width: 80 * norm)
+            Capsule().fill(Color.green.opacity(0.8)).frame(width: 96 * norm)
         }
-        .frame(width: 80, height: 6)
+        .frame(width: 96, height: 6)
         .help(String(format: "%.0f dBFS RMS", lab.levelDB))
     }
 
@@ -334,7 +512,7 @@ struct LabView: View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("How is it?").font(.headline)
+                    Text("Notes").font(.headline)
                     Spacer()
                     Button(lab.markedBar.map { "Marked bar \($0 + 1)" } ?? "Mark this moment") { lab.mark() }
                         .keyboardShortcut("m", modifiers: .command)
@@ -351,7 +529,7 @@ struct LabView: View {
                 TagGrid(selection: $lab.draftTags, tags: LabModel.tagChoices)
                 TextEditor(text: $lab.draft)
                     .font(.body)
-                    .frame(minHeight: 90)
+                    .frame(minHeight: 86)
                     .overlay(alignment: .topLeading) {
                         if lab.draft.isEmpty {
                             Text("What did you notice? Anything you'd change?")
@@ -369,13 +547,13 @@ struct LabView: View {
             .padding(16)
             Divider()
             VStack(alignment: .leading, spacing: 6) {
-                Text("Your notes").font(.headline)
+                Text("Saved notes").font(.headline)
                 if lab.notes.isEmpty {
                     Text("Nothing yet.").foregroundStyle(.secondary)
                 }
                 List(lab.notes.prefix(60)) { note in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("\(note.worldTitle)\(note.version == "new" ? " (new)" : "") · bar \((note.markedBar ?? note.bar) + 1) · \(note.section)")
+                        Text("\(note.worldTitle) · bar \((note.markedBar ?? note.bar) + 1) · \(note.section)")
                             .font(.caption).foregroundStyle(.secondary)
                         let meta = ([note.rating.map { "\($0)/5" }].compactMap { $0 } + note.tags).joined(separator: " · ")
                         if !meta.isEmpty { Text(meta).font(.caption) }
@@ -386,7 +564,7 @@ struct LabView: View {
                 .listStyle(.plain)
             }
             .padding(16)
-            .frame(width: 280)
+            .frame(width: 260)
         }
     }
 }

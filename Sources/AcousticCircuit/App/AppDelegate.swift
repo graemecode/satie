@@ -503,11 +503,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let state = AppState.shared
 
         let playTitle = state.isFocusPlaying
-            ? SatieL10n.format("common.pause_mode", state.focusMode.title)
+            ? SatieL10n.format("common.pause_mode", state.activeTitle)
             : SatieL10n.format("common.play_mode", state.focusMode.title)
         let playItem = NSMenuItem(title: "\(playTitle)  (⌥⌘Space)", action: #selector(menuTogglePlay), keyEquivalent: "")
         playItem.target = self
         menu.addItem(playItem)
+
+        if state.isFocusPlaying && state.focusMode.isSuite {
+            let nextItem = NSMenuItem(title: "Next Movement (\(state.focusMode.shortLabel))", action: #selector(menuNextMovement), keyEquivalent: "")
+            nextItem.target = self
+            menu.addItem(nextItem)
+        }
 
         let soundItem = NSMenuItem(title: SatieL10n.string("menu.soundscape"), action: nil, keyEquivalent: "")
         let soundMenu = NSMenu()
@@ -552,6 +558,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func menuTogglePlay() { AppState.shared.togglePlayOrStartFocus() }
+    @objc private func menuNextMovement() { AppState.shared.advanceSuiteMovement() }
     @objc private func menuOpenStudio() { openStudio(fullscreen: false) }
     @objc private func menuOpenMiniHUD() { openMiniHUD() }
     @objc private func menuOpenFullscreen() { openStudio(fullscreen: true) }

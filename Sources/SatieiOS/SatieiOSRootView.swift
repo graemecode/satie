@@ -241,7 +241,7 @@ struct SatieiOSRootView: View {
     private var headerBar: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(state.focusMode.title)
+                Text(state.activeDisplayMode.title)
                     .font(.system(size: isCompactLandscape ? 22 : (isRegularCanvas ? 32 : 28), weight: .medium))
                     .foregroundColor(.white)
                     .lineLimit(1)
@@ -258,6 +258,22 @@ struct SatieiOSRootView: View {
             .accessibilityElement(children: .combine)
 
             Spacer()
+
+            if state.focusMode.isSuite && state.isFocusPlaying {
+                Button {
+                    state.advanceSuiteMovement()
+                } label: {
+                    Image(systemName: "forward.end.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(Color.white.opacity(0.76))
+                        .frame(width: 36, height: 36)
+                        .background(Color.white.opacity(0.07))
+                        .clipShape(Circle())
+                        .overlay(Circle().stroke(hairSoft, lineWidth: 1))
+                }
+                .buttonStyle(BraunPressButtonStyle(pressedScale: 0.92, reduceMotion: reduceMotion))
+                .accessibilityLabel("Next movement in \(state.focusMode.shortLabel)")
+            }
 
             AirPlayRouteButton()
                 .frame(width: 36, height: 36)
@@ -571,7 +587,7 @@ struct SatieiOSRootView: View {
     // MARK: - Helpers
 
     private var heroSubtitle: String {
-        state.focusMode.subtitle.uppercased()
+        state.activeDisplayMode.subtitle.uppercased()
     }
 
     private var compactCountdown: String? {
@@ -593,16 +609,21 @@ struct SatieiOSRootView: View {
         guard state.isFocusPlaying else {
             return Color(red: 0.72, green: 0.80, blue: 0.92)
         }
-        switch state.focusMode {
+        switch state.activeDisplayMode {
         case .focus: return Color(red: 1.00, green: 0.78, blue: 0.52)
+        case .creek: return Color(red: 0.48, green: 0.88, blue: 0.68)
+        case .mossGarden: return Color(red: 0.64, green: 0.86, blue: 0.64)
         case .lateLight: return Color(red: 1.00, green: 0.70, blue: 0.48)
         case .soirDete: return Color(red: 0.88, green: 0.78, blue: 0.96)
         case .pulse: return Color(red: 0.62, green: 0.78, blue: 1.00)
+        case .nightDrive: return Color(red: 0.44, green: 0.76, blue: 1.00)
+        case .blackCircuit: return Color(red: 0.36, green: 0.88, blue: 0.72)
         case .rain:  return Color(red: 0.52, green: 0.82, blue: 0.84)
         case .still: return Color(red: 0.78, green: 0.82, blue: 0.88)
         case .dive:  return Color(red: 0.62, green: 0.88, blue: 0.94)
         case .drift: return Color(red: 0.92, green: 0.84, blue: 0.74)
         case .groove: return Color(red: 1.00, green: 0.66, blue: 0.42)
+        case .velvet: return Color(red: 0.92, green: 0.34, blue: 0.44)
         case .loops, .furniture, .gymnopedies, .gnossiennes, .sarabandes, .debussy, .faure, .scriabin: return Color(red: 0.86, green: 0.82, blue: 0.94)
         }
     }

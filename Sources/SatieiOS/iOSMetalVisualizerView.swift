@@ -255,7 +255,7 @@ final class iOSAcousticMetalView: MTKView, MTKViewDelegate {
         let preset = state.preset
         let maxFPS = window?.screen.maximumFramesPerSecond ?? 60
         let proc = ProcessInfo.processInfo
-        let isPingPong = (preset == .phosphor || preset == .liquid)
+        let isPingPong = (preset == .phosphor || preset == .liquid || preset == .velvet)
         let activeCap: Int
         if UIAccessibility.isReduceMotionEnabled {
             activeCap = 15
@@ -281,7 +281,7 @@ final class iOSAcousticMetalView: MTKView, MTKViewDelegate {
 
         if preset != lastPreset {
             lastPreset = preset
-            if preset == .phosphor || preset == .liquid {
+            if preset == .phosphor || preset == .liquid || preset == .velvet {
                 clearPingPongTextures()
             }
         }
@@ -397,7 +397,7 @@ final class iOSAcousticMetalView: MTKView, MTKViewDelegate {
                 enc.endEncoding()
             }
 
-        case .phosphor, .liquid:
+        case .phosphor, .liquid, .velvet:
             ensurePingPongTextures(drawableSize: size)
             let nextIndex = 1 - pingIndex
             if let prevTex = pingPongTextures[pingIndex], let dstTex = pingPongTextures[nextIndex] {

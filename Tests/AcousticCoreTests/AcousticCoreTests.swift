@@ -429,9 +429,10 @@ struct AcousticCoreTests {
         #expect(renderedSize.width > 0 && renderedSize.height > 0)
     }
 
-    @Test("Audiophile mastering invariants: 45 CC0 studio samples loaded, strict mono sub-bass (<120 Hz), lush stereo mids, zero clipping, low DC, and real-time CPU headroom")
+    @Test("Audiophile mastering invariants: 120 CC0 studio samples loaded, strict mono sub-bass (<120 Hz), lush stereo mids, zero clipping, low DC, and real-time CPU headroom")
     func audiophileEngineBenchmark() {
-        #expect(FocusSoundEngine.loadedAcousticSampleCount == 45, "Expected 45 CC0 studio acoustic samples loaded, got \(FocusSoundEngine.loadedAcousticSampleCount)")
+        FocusSoundEngine.prepareAllAcousticSamples()
+        #expect(FocusSoundEngine.loadedAcousticSampleCount == 120, "Expected 120 CC0 studio acoustic samples loaded, got \(FocusSoundEngine.loadedAcousticSampleCount)")
 
         let sr = 48_000.0
         let testSeconds = 6.0
@@ -952,8 +953,13 @@ struct AcousticCoreTests {
             (.still, [2, 4, 6, 7, 9, 11, 1], 3),   // D pentatonic sus / quartal (max hold = 3)
             (.drift, [2, 4, 6, 7, 9, 11, 1], 3),   // D Major / G Lydian (max hold = 3)
             (.groove, [2, 4, 5, 7, 9, 11, 0], 2),  // Low Sun: D Dorian (max hold = 2)
+            (.velvet, [5, 7, 8, 10, 0, 1, 3], 2),  // After Hours: F Natural Minor (max hold = 2)
             (.lateLight, [5, 7, 9, 10, 0, 2, 4], 2), // Late Light: F major (max hold = 2)
+            (.creek, [7, 9, 11, 0, 2, 4, 6], 2),     // Creek: G major / C Lydian (max hold = 2)
+            (.mossGarden, [2, 4, 6, 7, 9, 11, 1], 2), // Moss Garden: D major / G Lydian (max hold = 2)
             (.soirDete, [3, 5, 7, 8, 10, 0, 2], 2),  // Soir d'Été: Eb major / Ab Lydian (max hold = 2)
+            (.nightDrive, [9, 11, 0, 2, 4, 5, 7], 2), // Night Drive: A natural minor (max hold = 2)
+            (.blackCircuit, [6, 8, 9, 11, 1, 2, 4], 2), // Black Circuit: F# natural minor (max hold = 2)
         ]
 
         for (mode, keyPCs, maxHold) in diatonicKeys {
@@ -1006,7 +1012,7 @@ struct AcousticCoreTests {
                 maxObservedRun = max(maxObservedRun, runLen)
                 // Drum hits carry GM percussion notes, not pitches, and don't count toward density
                 let pitched = b.bells.filter { $0.kind != .drum }
-                maxBellDensity = max(maxBellDensity, mode == .groove ? pitched.count / 3 : pitched.count)
+                maxBellDensity = max(maxBellDensity, (mode == .groove || mode == .velvet || mode == .nightDrive || mode == .blackCircuit) ? pitched.count / 3 : pitched.count)
                 for ev in pitched {
                     let pc = ((ev.midi % 12) + 12) % 12
                     #expect(keyPCs.contains(pc), "\(mode.title) bell MIDI \(ev.midi) (pc=\(pc)) left diatonic key on bar \(b.barIndex)")
@@ -1124,5 +1130,42 @@ struct AcousticCoreTests {
         #expect(SatieL10n.string("soundscape.dive.short", language: "de") == "TIEFE")
         #expect(SatieL10n.string("soundscape.dive.title", language: "ko") == "깊은 명상")
         #expect(SatieL10n.string("soundscape.rain.title", language: "es") == "Lluvia y cristal")
+    }
+
+    @Test("Six-channel suite taxonomy, canonical migration, auto-advance flags, and direct movement selection")
+    func sixChannelSuiteTaxonomyAndMovementSelection() {
+        #expect(FocusSoundscape.shipping == [.focus, .pulse, .groove, .rain, .dive, .drift])
+        #expect(FocusSoundscape.focus.suiteMovements == [.focus, .creek, .lateLight, .mossGarden, .soirDete, .loops])
+        #expect(FocusSoundscape.pulse.suiteMovements == [.pulse, .nightDrive, .blackCircuit])
+        #expect(FocusSoundscape.groove.suiteMovements == [.groove, .velvet])
+        #expect(FocusSoundscape.rain.suiteMovements == [.rain, .still])
+        #expect(FocusSoundscape.dive.suiteMovements == [.dive])
+        #expect(FocusSoundscape.drift.suiteMovements == [.drift, .debussy, .faure, .gnossiennes, .scriabin])
+
+        // Musical albums auto-glide; RAIN holds the user's chosen atmosphere steadily
+        #expect(FocusSoundscape.focus.autoAdvancesSuite == true)
+        #expect(FocusSoundscape.pulse.autoAdvancesSuite == true)
+        #expect(FocusSoundscape.groove.autoAdvancesSuite == true)
+        #expect(FocusSoundscape.drift.autoAdvancesSuite == true)
+        #expect(FocusSoundscape.rain.autoAdvancesSuite == false)
+        #expect(FocusSoundscape.dive.autoAdvancesSuite == false)
+
+        // Legacy saved channels map cleanly to their parent shipping channels
+        #expect(FocusSoundscape.velvet.canonicalChannel == .groove)
+        #expect(FocusSoundscape.still.canonicalChannel == .rain)
+        #expect(FocusSoundscape.creek.canonicalChannel == .focus)
+        #expect(FocusSoundscape.nightDrive.canonicalChannel == .pulse)
+
+        // Direct movement selection updates engine's active movement cleanly
+        let engine = FocusSoundEngine(ringBuffer: StereoRingBuffer())
+        engine.setMode(.focus)
+        engine.selectMovement(.mossGarden)
+        #expect(engine.currentMovement == .mossGarden)
+        engine.setMode(.groove)
+        engine.selectMovement(.velvet)
+        #expect(engine.currentMovement == .velvet)
+        engine.setMode(.rain)
+        engine.selectMovement(.still)
+        #expect(engine.currentMovement == .still)
     }
 }

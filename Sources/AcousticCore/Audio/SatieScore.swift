@@ -246,31 +246,32 @@ public enum SatieScore {
     private static let sdCm9     = ChordDef(name: "Cm9",       root: 48, figure: [48, 55, 58, 62, 67, 62, 58, 55], held: [51, 55, 58, 62], role: .mediant)
     private static let sdCm11    = ChordDef(name: "Cm11",      root: 48, figure: [48, 55, 60, 62, 65, 62, 58, 55], held: [51, 55, 58, 65], role: .mediant)
     private static let sdBb9sus  = ChordDef(name: "Bb9sus4",   root: 46, figure: [58, 63, 65, 70, 72, 70, 65, 63], held: [58, 60, 63, 65], role: .suspended)
+    private static let sdAb13s11 = ChordDef(name: "Abmaj13#11", root: 44, figure: [56, 62, 63, 65, 67, 65, 63, 62], held: [56, 60, 62, 65], role: .subdominant)
 
     private static let soirDeteForm: [ChordDef] = [
         sdAbM7s11, sdGm7, sdFm9, sdEbM9, sdAbM9, sdCm9, sdBb9sus, sdEb69,      // A: Lydian arrival, planing down to Ebmaj9
-        sdAbM7s11, sdGm7, sdCm9, sdFm9, sdEbM9, sdGm7, sdBb9sus, sdAbM9,       // A': mediant turn through Cm9 & Gm7
-        sdCm11, sdGm7, sdAbM7s11, sdEb69, sdFm9, sdGm7, sdAbM9, sdBb9sus,      // B: luminous Jardin féerique climax
+        sdAbM7s11, sdGm7, sdCm9, sdFm9, sdEbM9, sdGm7, sdAb13s11, sdAbM9,      // A': mediant turn through Ravel Abmaj13#11 glow
+        sdCm11, sdGm7, sdAbM7s11, sdEb69, sdFm9, sdGm7, sdAb13s11, sdBb9sus,   // B: luminous Jardin féerique climax via Abmaj13#11 -> Bb9sus4
         sdAbM7s11, sdGm7, sdFm9, sdCm9, sdAbM9, sdBb9sus, sdEb69, sdEbM9,      // A'': settling dusk cadence home
     ]
 
     private static let soirDeteClimateB: [ChordDef] = [
-        sdGm7, sdAbM7s11, sdCm9, sdFm9, sdEbM9, sdAbM9, sdBb9sus, sdGm7,
-        sdFm9, sdEbM9, sdCm11, sdAbM9, sdGm7, sdBb9sus, sdEb69, sdAbM7s11,
-        sdCm9, sdFm9, sdGm7, sdAbM9, sdEbM9, sdBb9sus, sdCm11, sdAbM7s11,
+        sdGm7, sdAbM7s11, sdCm9, sdFm9, sdEbM9, sdAb13s11, sdBb9sus, sdGm7,
+        sdFm9, sdEbM9, sdCm11, sdAbM9, sdGm7, sdAb13s11, sdEb69, sdAbM7s11,
+        sdCm9, sdFm9, sdGm7, sdAbM9, sdEbM9, sdAb13s11, sdCm11, sdAbM7s11,
         sdGm7, sdFm9, sdEb69, sdCm9, sdAbM9, sdBb9sus, sdEb69, sdEbM9,
     ]
 
-    // Written cantabile melody (verified 0 6-note matches across all 21 Impressionist MIDI files & 0 vs Soft/Late Light)
-    private static let soirDeteMelody: [[(Double, Int, Double)]] = [
-        [], [(2.0, 74, 2.0)], [(0.0, 72, 3.0)], [(0.0, 70, 3.5)],
-        [(0.0, 75, 2.0), (2.0, 79, 2.0)], [(0.0, 74, 3.0)], [(0.0, 72, 2.0), (2.0, 70, 2.0)], [(0.0, 67, 3.5)],
-        [(0.0, 74, 2.0), (2.0, 77, 2.0)], [(0.0, 74, 3.0)], [(0.0, 72, 2.0), (2.0, 75, 2.0)], [(0.0, 68, 3.0)],
-        [(0.0, 70, 2.0), (2.0, 74, 2.0)], [(0.0, 77, 3.0)], [(0.0, 72, 2.0), (2.0, 74, 2.0)], [(0.0, 75, 3.5)],
-        [(0.0, 77, 2.0), (2.0, 79, 2.0)], [(0.0, 74, 3.0)], [(0.0, 79, 2.0), (2.0, 75, 2.0)], [(0.0, 74, 3.0)],
-        [(0.0, 72, 2.0), (2.0, 77, 2.0)], [(0.0, 79, 2.0), (2.0, 82, 2.0)], [(0.0, 79, 2.0), (2.0, 80, 2.0)], [(0.0, 77, 3.5)],
-        [(0.0, 74, 2.0), (2.0, 75, 2.0)], [(0.0, 74, 3.0)], [(0.0, 72, 2.0), (2.0, 68, 2.0)], [(0.0, 67, 3.0)],
-        [(0.0, 72, 2.0), (2.0, 70, 2.0)], [(0.0, 74, 2.5)], [(0.0, 70, 4.0)], [],
+    // Written cantabile melody (asymmetric Impressionist phrasing; verified 0 6-note matches across 21 MIDI files & 0 vs Soft/Late Light)
+    static let soirDeteMelody: [[(Double, Int, Double)]] = [
+        [], [(2.5, 74, 1.5)], [(0.0, 72, 3.5)], [(1.0, 70, 3.0)],
+        [(0.0, 75, 2.5), (2.5, 79, 1.5)], [(0.0, 74, 3.5)], [(1.0, 72, 1.5), (2.5, 70, 1.5)], [(0.0, 67, 4.0)],
+        [(1.5, 74, 1.5), (3.0, 77, 1.0)], [(0.0, 74, 3.5)], [(1.0, 72, 1.5), (2.5, 75, 1.5)], [(0.0, 68, 3.5)],
+        [(1.0, 70, 2.0), (3.0, 74, 1.0)], [(0.0, 77, 3.0)], [(0.5, 72, 2.0), (2.5, 75, 1.5)], [(0.0, 75, 4.0)],
+        [(1.0, 77, 1.5), (2.5, 79, 1.5)], [(0.0, 74, 3.5)], [(0.5, 79, 2.0), (2.5, 75, 1.5)], [(0.0, 74, 3.5)],
+        [(1.0, 72, 1.5), (2.5, 77, 1.5)], [(0.0, 79, 2.5), (2.5, 82, 1.5)], [(0.0, 77, 1.5), (1.5, 80, 2.5)], [(0.0, 77, 4.0)],
+        [(1.5, 74, 1.5), (3.0, 75, 1.0)], [(0.0, 74, 3.5)], [(1.0, 72, 2.0), (3.0, 68, 1.0)], [(0.0, 67, 3.5)],
+        [(1.5, 72, 1.5), (3.0, 70, 1.0)], [(0.5, 74, 3.0)], [(0.0, 70, 4.0)], [],
     ]
 
     // Eb major pentatonic harp glints (Bb5, C6, Eb6, F6, G6, Bb6)
@@ -389,6 +390,119 @@ public enum SatieScore {
     // D minor pentatonic glints, an octave above the electric piano
     private static let lowSunGlints: [Int] = [74, 77, 79, 81, 84, 86]
 
+    // MARK: - After Hours / Velvet (68 BPM 12/8 slow-burn F minor: dark Rhodes, upright bass, Harmon-mute trumpet, strings)
+
+    private static let vFm9    = ChordDef(name: "Fm9",     root: 41, figure: [53, 56, 60, 63, 67, 63, 60, 56], held: [56, 60, 63, 67], role: .tonic)
+    private static let vDbM9   = ChordDef(name: "Dbmaj9",  root: 37, figure: [49, 56, 60, 63, 65, 63, 60, 56], held: [53, 56, 60, 63], role: .subdominant)
+    private static let vBbm11  = ChordDef(name: "Bbm11",   root: 46, figure: [58, 61, 63, 65, 68, 65, 63, 61], held: [56, 58, 61, 63], role: .subdominant)
+    private static let vCm11    = ChordDef(name: "Cm11",    root: 48, figure: [55, 58, 60, 63, 65, 63, 60, 58], held: [55, 58, 60, 63], role: .mediant)
+    private static let vAbM9   = ChordDef(name: "Abmaj9",  root: 44, figure: [56, 60, 63, 67, 70, 67, 63, 60], held: [56, 60, 63, 67], role: .mediant)
+    private static let vC7sus  = ChordDef(name: "C7sus4",  root: 48, figure: [53, 55, 58, 60, 65, 60, 58, 55], held: [53, 55, 58, 63], role: .suspended)
+
+    private static let velvetForm: [ChordDef] = [
+        vFm9, vFm9, vDbM9, vDbM9, vBbm11, vBbm11, vC7sus, vC7sus,
+        vFm9, vFm9, vAbM9, vAbM9, vDbM9, vDbM9, vCm11, vC7sus,
+        vBbm11, vBbm11, vFm9, vFm9, vDbM9, vDbM9, vAbM9, vC7sus,
+        vFm9, vFm9, vDbM9, vDbM9, vBbm11, vC7sus, vFm9, vFm9,
+    ]
+    private static let velvetClimateB: [ChordDef] = [
+        vDbM9, vDbM9, vCm11, vCm11, vBbm11, vBbm11, vFm9, vFm9,
+        vAbM9, vAbM9, vDbM9, vDbM9, vBbm11, vC7sus, vFm9, vFm9,
+        vCm11, vCm11, vBbm11, vBbm11, vDbM9, vDbM9, vC7sus, vC7sus,
+        vFm9, vAbM9, vDbM9, vDbM9, vBbm11, vC7sus, vFm9, vFm9,
+    ]
+    private static let velvetGlints: [Int] = [72, 75, 77, 80, 82, 84]
+
+    // MARK: - Night Drive (122 BPM A Natural Minor — RÜFÜS DU SOL × Fred again.. Melodic Deep House)
+
+    private static let ndAm9  = ChordDef(name: "Am9",   root: 45, figure: [57, 60, 64, 67, 71, 67, 64, 60], held: [57, 60, 64, 71], role: .tonic)
+    private static let ndFM9  = ChordDef(name: "Fmaj9", root: 41, figure: [53, 57, 60, 64, 67, 64, 60, 57], held: [53, 57, 60, 64], role: .subdominant)
+    private static let ndCM9  = ChordDef(name: "Cmaj9", root: 48, figure: [55, 60, 62, 64, 67, 64, 62, 60], held: [55, 60, 62, 67], role: .mediant)
+    private static let ndG6   = ChordDef(name: "G6",    root: 43, figure: [55, 59, 62, 64, 67, 64, 62, 59], held: [55, 59, 62, 64], role: .dominant)
+    private static let ndDm9  = ChordDef(name: "Dm9",   root: 38, figure: [50, 57, 60, 64, 65, 64, 60, 57], held: [53, 57, 60, 64], role: .subdominant)
+    private static let ndEm7  = ChordDef(name: "Em7",   root: 40, figure: [52, 55, 59, 62, 64, 62, 59, 55], held: [55, 59, 62, 64], role: .mediant)
+
+    private static let nightDriveForm: [ChordDef] = [
+        ndAm9, ndAm9, ndFM9, ndFM9, ndCM9, ndCM9, ndG6, ndG6,
+        ndAm9, ndAm9, ndFM9, ndFM9, ndDm9, ndDm9, ndEm7, ndEm7,
+        ndFM9, ndFM9, ndG6,  ndG6,  ndAm9, ndAm9, ndCM9, ndCM9,
+        ndDm9, ndDm9, ndFM9, ndFM9, ndG6,  ndG6,  ndAm9, ndAm9,
+    ]
+    private static let nightDriveClimateB: [ChordDef] = [
+        ndFM9, ndFM9, ndCM9, ndCM9, ndG6,  ndG6,  ndAm9, ndAm9,
+        ndDm9, ndDm9, ndEm7, ndEm7, ndFM9, ndFM9, ndG6,  ndG6,
+        ndAm9, ndAm9, ndEm7, ndEm7, ndFM9, ndFM9, ndCM9, ndCM9,
+        ndDm9, ndDm9, ndG6,  ndG6,  ndAm9, ndAm9, ndFM9, ndAm9,
+    ]
+    private static let nightDriveGlints: [Int] = [76, 79, 81, 84, 86, 88]
+
+    // MARK: - Black Circuit (126 BPM F# Natural Minor — Trent Reznor × Joy Orbison Dark 2-Step Pulse)
+
+    private static let bcFsm9  = ChordDef(name: "F#m9",  root: 42, figure: [54, 57, 61, 64, 68, 64, 61, 57], held: [54, 57, 61, 68], role: .tonic)
+    private static let bcDM9   = ChordDef(name: "Dmaj9", root: 38, figure: [50, 54, 57, 61, 64, 61, 57, 54], held: [50, 54, 57, 61], role: .subdominant)
+    private static let bcBm11  = ChordDef(name: "Bm11",  root: 47, figure: [59, 62, 64, 66, 69, 66, 64, 62], held: [54, 57, 59, 64], role: .subdominant)
+    private static let bcCsm7  = ChordDef(name: "C#m7",  root: 49, figure: [56, 59, 61, 64, 68, 64, 61, 56], held: [56, 59, 61, 64], role: .dominant)
+    private static let bcE6    = ChordDef(name: "E6",    root: 40, figure: [52, 56, 59, 61, 64, 61, 59, 56], held: [52, 56, 59, 61], role: .mediant)
+    private static let bcAadd9 = ChordDef(name: "Aadd9", root: 45, figure: [57, 59, 61, 64, 69, 64, 61, 59], held: [57, 59, 61, 64], role: .mediant)
+
+    private static let blackCircuitForm: [ChordDef] = [
+        bcFsm9, bcFsm9, bcDM9,  bcDM9,  bcBm11, bcBm11, bcCsm7, bcCsm7,
+        bcFsm9, bcFsm9, bcE6,   bcE6,   bcDM9,  bcDM9,  bcCsm7, bcCsm7,
+        bcDM9,  bcDM9,  bcE6,   bcE6,   bcFsm9, bcFsm9, bcAadd9, bcAadd9,
+        bcBm11, bcBm11, bcDM9,  bcDM9,  bcCsm7, bcCsm7, bcFsm9, bcFsm9,
+    ]
+    private static let blackCircuitClimateB: [ChordDef] = [
+        bcDM9,  bcDM9,  bcCsm7, bcCsm7, bcBm11, bcBm11, bcFsm9, bcFsm9,
+        bcE6,   bcE6,   bcDM9,  bcDM9,  bcAadd9, bcCsm7, bcFsm9, bcFsm9,
+        bcBm11, bcBm11, bcE6,   bcE6,   bcFsm9, bcFsm9, bcDM9,  bcCsm7,
+        bcFsm9, bcAadd9, bcDM9, bcDM9,  bcBm11, bcCsm7, bcFsm9, bcFsm9,
+    ]
+    private static let blackCircuitGlints: [Int] = [73, 76, 78, 81, 83, 85]
+
+    // MARK: - Creek (84 BPM G Major / C Lydian — Hiroshi Yoshimura 'GREEN' sunlit marimba water motion)
+
+    private static let ckCM9s11 = ChordDef(name: "Cmaj9#11", root: 48, figure: [55, 60, 62, 66, 67, 71, 67, 62], held: [55, 60, 62, 66], role: .subdominant)
+    private static let ckG69    = ChordDef(name: "G6/9",     root: 43, figure: [55, 59, 62, 64, 69, 64, 62, 59], held: [55, 59, 64, 69], role: .tonic)
+    private static let ckEm11   = ChordDef(name: "Em11",     root: 40, figure: [52, 59, 62, 64, 69, 64, 62, 59], held: [55, 59, 62, 69], role: .mediant)
+    private static let ckD69    = ChordDef(name: "D6/9",     root: 38, figure: [50, 57, 59, 64, 66, 64, 59, 57], held: [54, 57, 59, 64], role: .dominant)
+    private static let ckAm11   = ChordDef(name: "Am11",     root: 45, figure: [57, 60, 62, 67, 71, 67, 62, 60], held: [57, 60, 62, 67], role: .subdominant)
+
+    private static let creekForm: [ChordDef] = [
+        ckCM9s11, ckCM9s11, ckG69, ckG69, ckEm11, ckEm11, ckD69, ckD69,
+        ckCM9s11, ckCM9s11, ckAm11, ckAm11, ckG69, ckG69, ckD69, ckD69,
+        ckAm11, ckAm11, ckCM9s11, ckCM9s11, ckEm11, ckEm11, ckD69, ckD69,
+        ckCM9s11, ckCM9s11, ckG69, ckG69, ckAm11, ckD69, ckG69, ckG69,
+    ]
+    private static let creekClimateB: [ChordDef] = [
+        ckG69, ckG69, ckEm11, ckEm11, ckCM9s11, ckCM9s11, ckD69, ckD69,
+        ckAm11, ckAm11, ckG69, ckG69, ckCM9s11, ckD69, ckEm11, ckEm11,
+        ckCM9s11, ckCM9s11, ckD69, ckD69, ckG69, ckG69, ckAm11, ckAm11,
+        ckEm11, ckCM9s11, ckD69, ckD69, ckAm11, ckD69, ckG69, ckG69,
+    ]
+    private static let creekGlints: [Int] = [74, 76, 79, 81, 83, 86]
+
+    // MARK: - Moss Garden (66 BPM D Major / G Lydian — Hiroshi Yoshimura 'GREEN' glassy stillness)
+
+    private static let mgGM9s11 = ChordDef(name: "Gmaj9#11", root: 43, figure: [55, 59, 61, 66, 69, 66, 61, 59], held: [55, 59, 61, 66], role: .subdominant)
+    private static let mgDadd9  = ChordDef(name: "Dadd9",    root: 38, figure: [50, 57, 61, 64, 66, 64, 61, 57], held: [54, 57, 61, 64], role: .tonic)
+    private static let mgBm11   = ChordDef(name: "Bm11",     root: 47, figure: [59, 62, 64, 66, 69, 66, 64, 62], held: [57, 59, 62, 64], role: .mediant)
+    private static let mgA6sus  = ChordDef(name: "A6sus4",   root: 45, figure: [57, 62, 64, 66, 69, 66, 64, 62], held: [57, 62, 64, 66], role: .suspended)
+    private static let mgEm9    = ChordDef(name: "Em9",      root: 40, figure: [52, 59, 62, 66, 67, 66, 62, 59], held: [55, 59, 62, 66], role: .subdominant)
+
+    private static let mossGardenForm: [ChordDef] = [
+        mgGM9s11, mgGM9s11, mgDadd9, mgDadd9, mgBm11, mgBm11, mgA6sus, mgA6sus,
+        mgGM9s11, mgGM9s11, mgEm9, mgEm9, mgDadd9, mgDadd9, mgA6sus, mgA6sus,
+        mgBm11, mgBm11, mgGM9s11, mgGM9s11, mgEm9, mgEm9, mgA6sus, mgA6sus,
+        mgGM9s11, mgGM9s11, mgDadd9, mgDadd9, mgEm9, mgA6sus, mgDadd9, mgDadd9,
+    ]
+    private static let mossGardenClimateB: [ChordDef] = [
+        mgDadd9, mgDadd9, mgBm11, mgBm11, mgGM9s11, mgGM9s11, mgA6sus, mgA6sus,
+        mgEm9, mgEm9, mgDadd9, mgDadd9, mgGM9s11, mgA6sus, mgBm11, mgBm11,
+        mgGM9s11, mgGM9s11, mgA6sus, mgA6sus, mgDadd9, mgDadd9, mgEm9, mgEm9,
+        mgBm11, mgGM9s11, mgA6sus, mgA6sus, mgEm9, mgA6sus, mgDadd9, mgDadd9,
+    ]
+    private static let mossGardenGlints: [Int] = [74, 76, 78, 81, 83, 86]
+
     // MARK: - Precomputed Multi-Climate Factor Oracles (64-bar corpus per world, built once in O(m))
 
     private struct ModeOraclePack: Sendable {
@@ -414,17 +528,27 @@ public enum SatieScore {
     private static let driftPack = ModeOraclePack(primary: driftForm, secondary: driftClimateB, glints: driftGlints)
     private static let stillPack = ModeOraclePack(primary: stillForm, secondary: stillClimateB, glints: stillGlints)
     private static let lowSunPack = ModeOraclePack(primary: lowSunForm, secondary: lowSunClimateB, glints: lowSunGlints)
+    private static let velvetPack = ModeOraclePack(primary: velvetForm, secondary: velvetClimateB, glints: velvetGlints)
+    private static let nightDrivePack = ModeOraclePack(primary: nightDriveForm, secondary: nightDriveClimateB, glints: nightDriveGlints)
+    private static let blackCircuitPack = ModeOraclePack(primary: blackCircuitForm, secondary: blackCircuitClimateB, glints: blackCircuitGlints)
+    private static let creekPack = ModeOraclePack(primary: creekForm, secondary: creekClimateB, glints: creekGlints)
+    private static let mossGardenPack = ModeOraclePack(primary: mossGardenForm, secondary: mossGardenClimateB, glints: mossGardenGlints)
 
     private static func oraclePack(for mode: FocusSoundscape) -> ModeOraclePack {
         switch mode {
         case .focus: return focusPack
+        case .creek: return creekPack
+        case .mossGarden: return mossGardenPack
         case .lateLight: return lateLightPack
         case .soirDete: return soirDetePack
         case .pulse: return pulsePack
+        case .nightDrive: return nightDrivePack
+        case .blackCircuit: return blackCircuitPack
         case .rain:  return rainPack
         case .drift: return driftPack
         case .still, .dive: return stillPack
         case .groove: return lowSunPack
+        case .velvet: return velvetPack
         case .loops, .furniture, .gymnopedies, .gnossiennes, .sarabandes, .debussy, .faure, .scriabin: return stillPack // unused: these worlds play Satie's own bars
         }
     }
@@ -438,13 +562,18 @@ public enum SatieScore {
     public static func tempoBPM(for mode: FocusSoundscape) -> Double {
         switch mode {
         case .focus: return 72.0
+        case .creek: return 84.0       // Hiroshi Yoshimura 'GREEN' sunlit marimba water motion
+        case .mossGarden: return 66.0  // Hiroshi Yoshimura 'GREEN' glassy morning stillness
         case .lateLight: return 68.0
         case .soirDete: return 62.0
         case .pulse: return 108.0 // 1.80 beats/s -> exact 8:1 phase-lock with 14.40 Hz beta shimmer
+        case .nightDrive: return 122.0 // RÜFÜS DU SOL × Fred again.. melodic deep house
+        case .blackCircuit: return 126.0 // Trent Reznor × Joy Orbison dark UK 2-step pulse
         case .rain:  return 60.0
         case .drift: return 54.0
         case .still, .dive: return 58.0
         case .groove: return 88.0
+        case .velvet: return 68.0
         case .loops: return 60.0
         case .furniture: return 66.0
         case .gymnopedies: return 66.0
@@ -478,6 +607,7 @@ public enum SatieScore {
         case (.still, .night):   return -2
         case (.groove, .morning): return 2  // E Dorian
         case (.groove, .night):   return -2 // C Dorian
+        case (.velvet, .night):   return -2 // Eb minor velvet midnight
         default:               return 0
         }
     }
@@ -631,7 +761,6 @@ public enum SatieScore {
         for m in chord.held { allowed.insert(((m + shift) % 12 + 12) % 12) }
         for g in glints { allowed.insert(((g + shift) % 12 + 12) % 12) }
 
-        let candidate = SoundCandidate.isOn
         var bells: [ScoredBellEvent] = []
         var sustained: [ScoredSustainEvent] = []
         var figure = chord.figure
@@ -661,11 +790,30 @@ public enum SatieScore {
         switch mode {
         case .loops, .furniture, .gymnopedies, .gnossiennes, .sarabandes, .debussy, .faure, .scriabin:
             break // composed by SatieRepertoire before reaching here
-        case .focus, .lateLight, .soirDete:
+        case .soirDete:
+            soirDeteBar(
+                barIndex: barIndex, bar: bar, pass: pass, section: section, corpusIdx: corpusIdx,
+                spb: spb, barLen: barLen, chord: chord, shift: shift, intensity: intensity,
+                cyc5: cyc5, cyc7: cyc7, cyc11: cyc11, cyc13: cyc13, maSilenceWindow: maSilenceWindow,
+                rng: &rng, allowed: &allowed, bells: &bells, sustained: &sustained
+            )
+        case .creek:
+            creekBar(
+                barIndex: barIndex, bar: bar, pass: pass, section: section,
+                spb: spb, barLen: barLen, chord: chord, shift: shift, intensity: intensity,
+                cyc5: cyc5, cyc7: cyc7, cyc11: cyc11, cyc13: cyc13, maSilenceWindow: maSilenceWindow,
+                rng: &rng, allowed: &allowed, bells: &bells, sustained: &sustained
+            )
+        case .mossGarden:
+            mossGardenBar(
+                barIndex: barIndex, bar: bar, pass: pass, section: section,
+                spb: spb, barLen: barLen, chord: chord, shift: shift, intensity: intensity,
+                cyc5: cyc5, cyc7: cyc7, cyc11: cyc11, cyc13: cyc13, maSilenceWindow: maSilenceWindow,
+                rng: &rng, allowed: &allowed, bells: &bells, sustained: &sustained
+            )
+        case .focus, .lateLight:
             for (step, rawMidi) in figure.enumerated() {
                 if (section == 0 || section == 3) && (step == 2 || step == 5) { continue }
-                // New: after the first pass, the outer sections breathe a little more
-                if candidate && pass > 0 && section != 2 && bar % 2 == 1 && step == 7 { continue }
                 if extraSparse && (step == 1 || step == 4 || step == 7) { continue }
                 let accent = (step == 0 || step == 3 || step == 6) ? 1.0 : 0.68
                 let velocity = accent * rng.between(0.86, 1.0)
@@ -680,15 +828,15 @@ public enum SatieScore {
                     level: 0.145 * velocity * fullness,
                     pan: -0.38 + 0.11 * Double(step % 4)
                 ))
-                if section == 2 && step % 2 == 0 {
+                if section == 2 && (step == 0 || step == 4) && midi + 12 <= 76 {
                     bells.append(ScoredBellEvent(
                         kind: .figure,
-                        at: at + 0.012,
+                        at: at + 0.014,
                         midi: midi + 12,
-                        duration: 0.40,
-                        velocity: 0.55,
-                        level: 0.038,
-                        pan: 0.50
+                        duration: 0.45,
+                        velocity: 0.48,
+                        level: 0.028,
+                        pan: 0.26
                     ))
                 }
                 if section == 3 && bar < 30 && (step == 1 || step == 5) {
@@ -705,12 +853,6 @@ public enum SatieScore {
             }
 
             // Sparse lyrical melody (20% dropout, 12% octave lift, and Factor Oracle chord-tone harmonization on Pass 1+)
-            // New: the full melody plays on the first pass and returns every fourth pass; in between,
-            // only about one 4-bar phrase in three carries it, so the tune surfaces rather than loops.
-            // Between full statements the melody keeps going as a whisper (about 12 dB down) rather than
-            // stopping, so it never snaps back in.
-            let melodyPhraseOn = !candidate || pass == 0 || pass % 4 == 0 || ((bar / 4 + pass) % 3 == 0)
-            let melodyScale = melodyPhraseOn ? 1.0 : 0.25
             if pass == 0 || rng.nextUnit() >= 0.20 {
                 let melodySlot = corpusIdx % barsPerForm
                 let chordPcs = Set(chord.figure.map { (($0 % 12) + 12) % 12 } + chord.held.map { (($0 % 12) + 12) % 12 })
@@ -736,47 +878,28 @@ public enum SatieScore {
                             melodicNote = best
                         }
                     }
-                    let lifted = (pass > 0 && melodicNote < 80 && rng.nextUnit() < 0.12) ? melodicNote + 12 : melodicNote
+                    let lifted = (pass > 0 && melodicNote <= 74 && rng.nextUnit() < 0.10) ? melodicNote + 12 : melodicNote
                     let midi = lifted + shift
                     allowed.insert(((midi % 12) + 12) % 12)
-                    let velocity = rng.between(0.88, 1.0) * (melodyPhraseOn ? 1.0 : 0.6)
+                    let velocity = rng.between(0.88, 1.0)
                     bells.append(ScoredBellEvent(
                         kind: .melody,
                         at: beat * spb + rng.between(0.0, 0.012),
                         midi: midi,
                         duration: beats * spb,
                         velocity: velocity,
-                        level: 0.185 * velocity * melodyScale,
+                        level: 0.185 * velocity,
                         pan: 0.16
                     ))
                 }
             }
 
-            // Water-glint pentatonic sparkle (50% of bars)
-            if rng.nextUnit() < 0.50 {
-                let midi = glints[rng.nextInt(glints.count)] + shift
-                bells.append(ScoredBellEvent(
-                    kind: .glint,
-                    at: rng.between(0.0, barLen),
-                    midi: midi,
-                    duration: 0.22,
-                    velocity: 0.30,
-                    level: rng.between(0.014, 0.026),
-                    pan: rng.between(-0.70, 0.70)
-                ))
-            }
+            // Random off-grid high-octave glints removed: pitched-up harp/glass notes at unquantized times read as OS notifications.
 
         case .pulse:
             // Donato Dozzy / Floating Points hypnotic arpeggio + polyrhythmic 3:4 Buchla vactrol counter-plucks
-            // New: after the first pass the arpeggio rotates through full, open and sparse densities
-            // by 8-bar section, and every third pass ends with an 8-bar breath without it.
-            let pulseDensity = (candidate && pass > 0) ? (barIndex / 8 + pass) % 3 : 0
-            let pulseBreath = candidate && pass > 0 && pass % 3 == 2 && section == 3
             for (step, rawMidi) in figure.enumerated() {
                 if section == 0 && step == 7 { continue }
-                if pulseBreath { continue }
-                if pulseDensity == 1 && (step == 1 || step == 5) { continue }
-                if pulseDensity == 2 && !(step == 0 || step == 3 || step == 6) { continue }
                 let accent = (step == 0 || step == 3 || step == 6) ? 1.0 : 0.62
                 let velocity = accent * rng.between(0.84, 1.0)
                 // Subtle micro-swing (+10ms on odd 8ths) gives warm analog groove
@@ -810,18 +933,6 @@ public enum SatieScore {
                     pan: idx == 1 ? -0.48 : 0.48
                 ))
             }
-            if rng.nextUnit() < 0.35 {
-                let midi = glints[rng.nextInt(glints.count)] + shift
-                bells.append(ScoredBellEvent(
-                    kind: .glint,
-                    at: rng.between(0.0, barLen),
-                    midi: midi,
-                    duration: 0.20,
-                    velocity: 0.26,
-                    level: rng.between(0.012, 0.022),
-                    pan: rng.between(-0.65, 0.65)
-                ))
-            }
 
         case .rain:
             // Hiroshi Yoshimura 'Green': sparse resonant crystal singing bowls floating inside 3-layer rainfall
@@ -838,30 +949,16 @@ public enum SatieScore {
                     pan: rng.between(-0.48, 0.48)
                 ))
             }
-            if rng.nextUnit() < 0.55 {
-                let midi = glints[rng.nextInt(glints.count)] + shift
-                bells.append(ScoredBellEvent(
-                    kind: .glint,
-                    at: rng.between(0.0, barLen),
-                    midi: midi,
-                    duration: 0.34,
-                    velocity: 0.28,
-                    level: rng.between(0.015, 0.026),
-                    pan: rng.between(-0.75, 0.75)
-                ))
-            }
 
         case .drift:
             // Gymnopédie / Sakamoto '12' felt piano: authentic Japanese Ma (間) negative space + luminous phrases
-            // New: a rest (Ma) keeps one soft note on the downbeat instead of going silent
-            let driftRest = maSilenceWindow && candidate
-            if !maSilenceWindow || driftRest {
-                let stepsToPlay = driftRest ? [0] : ((section == 0 || section == 3) ? [0, 4] : [0, 3, 6])
+            if !maSilenceWindow {
+                let stepsToPlay = (section == 0 || section == 3) ? [0, 4] : [0, 3, 6]
                 for step in stepsToPlay where step < figure.count {
-                    if pass > 0 && !driftRest && rng.nextUnit() < 0.24 { continue }
-                    let velocity = rng.between(0.62, 0.88) * (driftRest ? 0.55 : 1.0)
+                    if pass > 0 && rng.nextUnit() < 0.24 { continue }
+                    let velocity = rng.between(0.62, 0.88)
                     let at = Double(step) * 0.5 * spb + rng.between(-0.010, 0.022)
-                    let octaveLift = (pass > 0 && step > 0 && rng.nextUnit() < 0.16) ? 12 : 0
+                    let octaveLift = (pass > 0 && step > 0 && figure[step] <= 72 && rng.nextUnit() < 0.14) ? 12 : 0
                     let midi = figure[step] + shift + octaveLift
                     bells.append(ScoredBellEvent(
                         kind: .melody,
@@ -874,18 +971,6 @@ public enum SatieScore {
                     ))
                 }
             }
-            if rng.nextUnit() < 0.42 {
-                let midi = glints[rng.nextInt(glints.count)] + shift
-                bells.append(ScoredBellEvent(
-                    kind: .glint,
-                    at: rng.between(0.0, barLen),
-                    midi: midi,
-                    duration: 0.35,
-                    velocity: 0.26,
-                    level: rng.between(0.010, 0.019),
-                    pan: rng.between(-0.72, 0.72)
-                ))
-            }
 
         case .groove:
             lowSunBar(
@@ -894,19 +979,31 @@ public enum SatieScore {
                 cyc5: cyc5, cyc7: cyc7, cyc13: cyc13, rng: &rng, bells: &bells
             )
 
+        case .velvet:
+            velvetBar(
+                barIndex: barIndex, bar: bar, pass: pass, section: section, spb: spb, barLen: barLen,
+                chord: chord, shift: shift, intensity: intensity,
+                cyc5: cyc5, cyc7: cyc7, cyc11: cyc11, cyc13: cyc13, rng: &rng,
+                allowed: &allowed, bells: &bells, sustained: &sustained
+            )
+
+        case .nightDrive:
+            nightDriveBar(
+                barIndex: barIndex, bar: bar, pass: pass, section: section, spb: spb, barLen: barLen,
+                chord: chord, shift: shift, intensity: intensity,
+                cyc5: cyc5, cyc7: cyc7, cyc11: cyc11, cyc13: cyc13, rng: &rng,
+                allowed: &allowed, bells: &bells, sustained: &sustained
+            )
+
+        case .blackCircuit:
+            blackCircuitBar(
+                barIndex: barIndex, bar: bar, pass: pass, section: section, spb: spb, barLen: barLen,
+                chord: chord, shift: shift, intensity: intensity,
+                cyc5: cyc5, cyc7: cyc7, cyc11: cyc11, cyc13: cyc13, rng: &rng,
+                allowed: &allowed, bells: &bells, sustained: &sustained
+            )
+
         case .still, .dive:
-            // New: a rare, soft two-note glow (root and fifth, an octave up) at the crest of every
-            // fourth 13-bar cycle (about every 3.5 minutes), so Still never goes fully static over hours
-            if candidate && mode == .still && !maSilenceWindow && cyc13 > 0.97 && bar % 2 == 0 && (barIndex / 13) % 4 == 1 {
-                let low = chord.figure[0] + 12 + shift
-                let fifth = low + 7
-                let fifthPc = ((fifth - shift) % 12 + 12) % 12
-                let partner = chord.figure.contains { (($0 % 12) + 12) % 12 == fifthPc } ? fifth : chord.figure[2] + 12 + shift
-                for (k, midi) in [low, partner].enumerated() {
-                    bells.append(ScoredBellEvent(kind: .melody, at: rng.between(0.2, 0.6) + Double(k) * 0.9 * spb, midi: midi,
-                                                 duration: 3.0, velocity: 0.45, level: 0.07, pan: k == 0 ? -0.2 : 0.2))
-                }
-            }
             // Zero-ego Study / Deep Reading: strictly non-resolving suspended pentatonic clouds,
             // zero melody hook, ultra-gentle harmonic presence so prefrontal cortex stays 100% on text/code
             if !maSilenceWindow && (bar % 2 == 0 || extraDeep) {
@@ -926,21 +1023,11 @@ public enum SatieScore {
                     ))
                 }
             }
-            if rng.nextUnit() < (extraSparse ? 0.25 : 0.45) {
-                let midi = glints[rng.nextInt(glints.count)] + shift
-                bells.append(ScoredBellEvent(
-                    kind: .glint,
-                    at: rng.between(0.2, barLen * 0.85),
-                    midi: midi,
-                    duration: 0.45,
-                    velocity: 0.22,
-                    level: rng.between(0.010, 0.018),
-                    pan: rng.between(-0.62, 0.62)
-                ))
-            }
         }
 
         // Sustained layers: warm bass, wide stereo pad, and 3-player wooden-body strings
+        // (Soir d'Été, Velvet, Night Drive, Black Circuit, Creek, and Moss Garden write their own tailored sustained layers.)
+        if mode != .soirDete && mode != .velvet && mode != .nightDrive && mode != .blackCircuit && mode != .creek && mode != .mossGarden {
         if bar % 2 == 0 && mode != .groove { // Low Sun has its own plucked bass line
             let bassScale: Double = (mode == .rain) ? 0.55 : (mode == .pulse ? 1.15 : 1.0)
             sustained.append(ScoredSustainEvent(
@@ -953,7 +1040,7 @@ public enum SatieScore {
             ))
         }
 
-        let padScale: Double = (mode == .rain) ? (candidate ? 1.25 : 0.85) : (mode == .drift ? 1.15 : (mode == .groove ? 0.75 : 1.0))
+        let padScale: Double = (mode == .rain) ? 0.90 : (mode == .drift ? 0.85 : (mode == .still ? 0.82 : (mode == .groove ? 0.72 : 1.0)))
         for rawMidi in chord.held {
             sustained.append(ScoredSustainEvent(
                 kind: .pad,
@@ -991,6 +1078,7 @@ public enum SatieScore {
                 ))
             }
         }
+        }
 
         return ComposedBar(
             barIndex: barIndex,
@@ -1009,6 +1097,56 @@ public enum SatieScore {
             macroFilterHorizon: macroFilterHorizon,
             macroSpaceBloom: macroSpaceBloom,
             macroResonance: macroResonance
+        )
+    }
+
+    /// 1-bar common-tone "Ma" (間) concert-hall breath bridging two movements in a suite.
+    /// Holds a single shared pivot tone + soft fifth in the hall reverb so key and tempo shifts feel seamless.
+    /// One breathing bar between two movements of a suite: a single note both keys share, held over a soft pad.
+    /// The note is computed, not looked up: a pitch class present in both the outgoing movement's last bar and the
+    /// incoming movement's first bar (whatever the time of day transposes them to), preferring the incoming chord's
+    /// root, then its fifth, then its third, placed near G4. With no shared note it falls back to the incoming root.
+    public static func composeSuiteBridgeBar(
+        from outgoing: FocusSoundscape,
+        to incoming: FocusSoundscape,
+        circadian: CircadianPhase = .afternoon,
+        outgoingPitchClasses: Set<Int>,
+        incomingFirstBar: ComposedBar
+    ) -> ComposedBar {
+        let incomingPCs = incomingFirstBar.allowedPitchClasses
+        let root = ((incomingFirstBar.rootMidi % 12) + 12) % 12
+        let shared = outgoingPitchClasses.isEmpty ? incomingPCs : outgoingPitchClasses.intersection(incomingPCs)
+        let preference = [root, (root + 7) % 12, (root + 4) % 12, (root + 3) % 12, (root + 2) % 12, (root + 9) % 12]
+        let pc = preference.first(where: { shared.contains($0) }) ?? shared.sorted().first ?? root
+        var pivotMidi = 60 + pc
+        if pivotMidi < 62 { pivotMidi += 12 }
+        let spb = 0.5 * (secondsPerBeat(for: outgoing) + secondsPerBeat(for: incoming))
+        let barLen = 3.5 * spb
+        let bells: [ScoredBellEvent] = [
+            ScoredBellEvent(kind: .melody, at: 0.15, midi: pivotMidi, duration: barLen * 0.95, velocity: 0.52, level: 0.115, pan: 0.0),
+            ScoredBellEvent(kind: .figure, at: 0.18, midi: pivotMidi - 12, duration: barLen * 0.90, velocity: 0.46, level: 0.090, pan: -0.15),
+        ]
+        let sustained: [ScoredSustainEvent] = [
+            ScoredSustainEvent(kind: .strings, at: 0.0, midi: pivotMidi - 12, duration: barLen * 1.10, level: 0.032, pan: -0.20),
+            ScoredSustainEvent(kind: .pad, at: 0.0, midi: pivotMidi, duration: barLen * 1.05, level: 0.012, pan: 0.0),
+        ]
+        return ComposedBar(
+            barIndex: 0,
+            barInForm: 0,
+            pass: 0,
+            chordName: incoming.shortLabel,
+            rootMidi: pivotMidi - 24,
+            secondsPerBeat: spb,
+            secondsPerBar: barLen,
+            bells: bells,
+            sustained: sustained,
+            didSwapFigure: false,
+            didOracleJump: false,
+            corpusIndex: 0,
+            allowedPitchClasses: [pc],
+            macroFilterHorizon: 0.62,
+            macroSpaceBloom: 0.72,
+            macroResonance: 0.40
         )
     }
 

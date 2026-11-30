@@ -12,6 +12,7 @@ public enum VisualPreset: Int, CaseIterable, Identifiable, Sendable {
     case horizon = 4
     case oculus = 5
     case sunset = 6
+    case velvet = 7
 
     public var id: Int { rawValue }
 
@@ -24,6 +25,7 @@ public enum VisualPreset: Int, CaseIterable, Identifiable, Sendable {
         case .horizon:  return SatieL10n.string("visual.horizon.title", fallback: "05 Horizon")
         case .oculus:   return SatieL10n.string("visual.oculus.title", fallback: "06 Oculus")
         case .sunset:   return SatieL10n.string("visual.sunset.title", fallback: "07 Low Sun")
+        case .velvet:   return "08 Velvet"
         }
     }
 
@@ -36,6 +38,7 @@ public enum VisualPreset: Int, CaseIterable, Identifiable, Sendable {
         case .horizon:  return SatieL10n.string("visual.horizon.short", fallback: "05 Horizon")
         case .oculus:   return SatieL10n.string("visual.oculus.short", fallback: "06 Oculus")
         case .sunset:   return SatieL10n.string("visual.sunset.short", fallback: "07 Low Sun")
+        case .velvet:   return "08 Velvet"
         }
     }
 
@@ -48,6 +51,7 @@ public enum VisualPreset: Int, CaseIterable, Identifiable, Sendable {
         case .horizon:  return SatieL10n.string("visual.horizon.clean", fallback: "Horizon")
         case .oculus:   return SatieL10n.string("visual.oculus.clean", fallback: "Oculus")
         case .sunset:   return SatieL10n.string("visual.sunset.clean", fallback: "Low Sun")
+        case .velvet:   return "Velvet"
         }
     }
 
@@ -55,14 +59,19 @@ public enum VisualPreset: Int, CaseIterable, Identifiable, Sendable {
     public static func paired(for mode: FocusSoundscape) -> VisualPreset {
         switch mode {
         case .focus: return .circuit
+        case .creek: return .ecology
+        case .mossGarden: return .horizon
         case .lateLight: return .circuit
         case .soirDete: return .horizon
         case .pulse: return .phosphor
+        case .nightDrive: return .phosphor
+        case .blackCircuit: return .phosphor
         case .rain:  return .ecology
         case .still: return .horizon
         case .dive:  return .oculus
         case .drift: return .liquid
         case .groove: return .sunset
+        case .velvet: return .velvet
         case .loops: return .horizon
         case .furniture: return .liquid
         case .gymnopedies: return .liquid
@@ -145,9 +154,9 @@ public final class SettingsStore: @unchecked Sendable {
         get {
             guard let raw = defaults.string(forKey: Keys.focusMode),
                   let mode = FocusSoundscape(rawValue: raw) else { return .focus }
-            return mode
+            return mode.canonicalChannel
         }
-        set { defaults.set(newValue.rawValue, forKey: Keys.focusMode) }
+        set { defaults.set(newValue.canonicalChannel.rawValue, forKey: Keys.focusMode) }
     }
 
     public var focusVolume: Float {
