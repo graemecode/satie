@@ -1,6 +1,6 @@
 cask "satie" do
-  version "4.1.1"
-  sha256 "29521e0da1247076e133362b241c2399569a53e92c1f9331f10631444907cda3"
+  version "4.2.0"
+  sha256 "375c536eccc688c783727d74e3e1f98b0f714c8d54a838333d1bb92280909198"
 
   url "https://github.com/graemecode/satie/releases/download/v#{version}/Satie-#{version}.dmg"
   name "Satie"
